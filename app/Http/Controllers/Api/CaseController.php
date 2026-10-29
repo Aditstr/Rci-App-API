@@ -159,7 +159,7 @@ class CaseController extends Controller
             \Illuminate\Support\Facades\Log::error('Case store DB error: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menyimpan kasus. Silakan coba lagi. (' . $e->getMessage() . ')',
+                'message' => 'Gagal menyimpan kasus. Silakan coba lagi.',
             ], 500);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\DB::rollBack();
