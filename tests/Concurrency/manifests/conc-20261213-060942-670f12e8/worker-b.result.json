@@ -1,0 +1,28 @@
+{
+    "run_id": "conc-20261213-060942-670f12e8",
+    "role": "b",
+    "action": "accept",
+    "actor_id": 18,
+    "case_id": 6,
+    "public_ref": "5649ffa3-c695-4fe9-aca8-d2e27e1fd66e",
+    "application_name": "rci_conc_conc_20261213_060942_670f12e8_worker_b",
+    "db_pid": 5820,
+    "http": {
+        "status": 200,
+        "body": {
+            "success": true,
+            "message": "Konsultasi berhasil diterima.",
+            "data": {
+                "public_ref": "5649ffa3-c695-4fe9-aca8-d2e27e1fd66e",
+                "case_id": 6,
+                "consultation_status": "assigned",
+                "assigned_at": "2026-12-13T06:09:44.000000Z",
+                "permissions": {
+                    "can_release": true
+                }
+            }
+        }
+    },
+    "duration_ms": 789,
+    "error": null
+}

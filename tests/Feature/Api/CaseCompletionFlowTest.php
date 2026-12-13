@@ -83,6 +83,8 @@ class CaseCompletionFlowTest extends TestCase
             'wallet_id'      => $clientWallet->id,
             'amount'         => '100000.00',
             'type'           => 'escrow_hold',
+            'purpose'        => \App\Services\EscrowService::PURPOSE_PARALEGAL_SERVICE,
+            'beneficiary_id' => $this->paralegal->id,
             'reference_id'   => $case->id,
             'reference_type' => LegalCase::class,
             'status'         => 'pending',
@@ -181,15 +183,15 @@ class CaseCompletionFlowTest extends TestCase
         $this->assertNotNull($case->completed_at);
         $this->assertNotNull($case->client_confirmed_at);
 
-        // Verify escrow was released (90% to expert, 10% to admin)
+        // Verify escrow was released (80% to the paralegal, 20% RCI commission)
         $expertWallet = Wallet::where('user_id', $this->paralegal->id)->first();
         $adminWallet  = Wallet::where('user_id', $this->admin->id)->first();
 
-        // Expert should receive 90% of 100000 = 90000
-        $this->assertEquals('90000.00', $expertWallet->balance);
+        // Paralegal receives 80% of 100000 = 80000
+        $this->assertEquals('80000.00', $expertWallet->balance);
 
-        // Admin should receive 10% of 100000 = 10000
-        $this->assertEquals('10000.00', $adminWallet->balance);
+        // RCI commission is 20% of 100000 = 20000
+        $this->assertEquals('20000.00', $adminWallet->balance);
 
         // Escrow hold transaction should be marked as success
         $escrowTx = WalletTransaction::where('type', 'escrow_hold')
@@ -198,8 +200,71 @@ class CaseCompletionFlowTest extends TestCase
         $this->assertEquals('success', $escrowTx->status);
     }
 
-    public function test_client_cannot_confirm_non_awaiting_case(): void
+    public function test_release_settles_every_hold_by_its_purpose(): void
     {
+        $lawyer = User::factory()->create([
+            'role'              => 'lawyer',
+            'email_verified_at' => now(),
+        ]);
+        Wallet::create(['user_id' => $lawyer->id, 'balance' => 0]);
+        ExpertProfile::create([
+            'user_id'             => $lawyer->id,
+            'license_number'      => 'LAW-TEST-001',
+            'verification_status' => 'approved',
+            'is_verified'         => true,
+        ]);
+
+        $case = LegalCase::create([
+            'case_number'  => LegalCase::generateCaseNumber(),
+            'client_id'    => $this->client->id,
+            'expert_id'    => $lawyer->id,
+            'paralegal_id' => $this->paralegal->id,
+            'title'        => 'Kasus dua kewajiban',
+            'description'  => 'Paralegal lalu lawyer.',
+            'category'     => 'general',
+            'status'       => 'awaiting_confirmation',
+            'submitted_at' => now(),
+            'assigned_at'  => now(),
+            'expert_completed_at' => now(),
+        ]);
+
+        $clientWallet = Wallet::where('user_id', $this->client->id)->first();
+
+        foreach ([
+            [\App\Services\EscrowService::PURPOSE_PARALEGAL_SERVICE, $this->paralegal->id, '100000.00'],
+            [\App\Services\EscrowService::PURPOSE_LAWYER_FEE, $lawyer->id, '200000.00'],
+        ] as [$purpose, $beneficiaryId, $amount]) {
+            $clientWallet->debit($amount);
+            WalletTransaction::create([
+                'wallet_id'      => $clientWallet->id,
+                'amount'         => $amount,
+                'type'           => 'escrow_hold',
+                'purpose'        => $purpose,
+                'beneficiary_id' => $beneficiaryId,
+                'reference_id'   => $case->id,
+                'reference_type' => LegalCase::class,
+                'status'         => 'pending',
+            ]);
+        }
+
+        $this->postJson("/api/v1/cases/{$case->id}/confirm-completion", [], [
+            'Authorization' => "Bearer {$this->clientToken}",
+        ])->assertOk();
+
+        // 20% commission applies to the paralegal service only.
+        $this->assertEquals('80000.00', Wallet::where('user_id', $this->paralegal->id)->value('balance'));
+        // The lawyer keeps the full honorarium.
+        $this->assertEquals('200000.00', Wallet::where('user_id', $lawyer->id)->value('balance'));
+        // Commission is 20% of 100000, nothing from the lawyer fee.
+        $this->assertEquals('20000.00', Wallet::where('user_id', $this->admin->id)->value('balance'));
+
+        $this->assertSame(0, WalletTransaction::where('type', 'escrow_hold')
+            ->where('reference_id', $case->id)
+            ->where('status', 'pending')
+            ->count());
+    }
+
+    public function test_client_cannot_confirm_non_awaiting_case(): void    {
         $case = $this->createActiveCaseWithEscrow();
         // Case is still in_progress, not awaiting_confirmation
 
@@ -298,6 +363,8 @@ class CaseCompletionFlowTest extends TestCase
             'wallet_id'      => $clientWallet->id,
             'amount'         => '50000.00',
             'type'           => 'escrow_hold',
+            'purpose'        => \App\Services\EscrowService::PURPOSE_PARALEGAL_SERVICE,
+            'beneficiary_id' => $this->paralegal->id,
             'reference_id'   => $case->id,
             'reference_type' => LegalCase::class,
             'status'         => 'pending',
@@ -401,20 +468,20 @@ class CaseCompletionFlowTest extends TestCase
         $expertWallet = Wallet::where('user_id', $this->paralegal->id)->first();
         $adminWallet  = Wallet::where('user_id', $this->admin->id)->first();
 
-        $this->assertEquals('90000.00', $expertWallet->balance); // 90%
-        $this->assertEquals('10000.00', $adminWallet->balance);  // 10%
+        $this->assertEquals('80000.00', $expertWallet->balance); // 80%
+        $this->assertEquals('20000.00', $adminWallet->balance);  // 20%
 
         // 5. Verify transaction records
         $paymentRelease = WalletTransaction::where('type', 'payment_release')
             ->where('reference_id', $case->id)
             ->first();
         $this->assertNotNull($paymentRelease);
-        $this->assertEquals('90000.00', $paymentRelease->amount);
+        $this->assertEquals('80000.00', $paymentRelease->amount);
 
         $adminFee = WalletTransaction::where('type', 'admin_fee')
             ->where('reference_id', $case->id)
             ->first();
         $this->assertNotNull($adminFee);
-        $this->assertEquals('10000.00', $adminFee->amount);
+        $this->assertEquals('20000.00', $adminFee->amount);
     }
 }

@@ -89,7 +89,7 @@ class JobMarketplaceController extends Controller
         \Illuminate\Support\Facades\Log::error('Marketplace Apply Error: ' . $e->getMessage());
         return response()->json([
             'success' => false,
-            'message' => 'Gagal mengambil kasus. Silakan coba lagi. (' . $e->getMessage() . ')',
+            'message' => 'Gagal mengambil kasus. Silakan coba lagi.',
         ], 500);
     }
     }

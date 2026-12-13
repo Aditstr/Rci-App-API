@@ -30,6 +30,7 @@ class NotificationApiTest extends TestCase
 
         // Send notifications to user1
         $this->user1->notify(new CaseStatusUpdated($this->case, 'Pemberitahuan pertama'));
+        $this->travel(1)->seconds();
         $this->user1->notify(new CaseStatusUpdated($this->case, 'Pemberitahuan kedua'));
 
         // Send notifications to user2

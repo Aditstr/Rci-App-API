@@ -1,0 +1,3320 @@
+{
+    "run_id": "conc-20261213-060455-9e12711d",
+    "scenario": "accept_race",
+    "order": "ab",
+    "generated_at": "2026-12-13T06:04:59+00:00",
+    "verdict": {
+        "status": "PASS",
+        "checks": [
+            {
+                "name": "dua respons HTTP diterima",
+                "ok": true,
+                "actual": {
+                    "a": 200,
+                    "b": 409
+                }
+            },
+            {
+                "name": "tepat satu 200 dan satu 409",
+                "ok": true,
+                "actual": {
+                    "a": 200,
+                    "b": 409
+                }
+            },
+            {
+                "name": "kode konflik ASSIGNMENT_CONFLICT",
+                "ok": true,
+                "actual": "ASSIGNMENT_CONFLICT"
+            },
+            {
+                "name": "case berstatus assigned",
+                "ok": true,
+                "actual": "assigned"
+            },
+            {
+                "name": "tepat satu assignment active",
+                "ok": true,
+                "actual": 1
+            },
+            {
+                "name": "active_case_id menunjuk case fixture",
+                "ok": true,
+                "actual": 5
+            },
+            {
+                "name": "tepat satu honorarium pending_amount",
+                "ok": true,
+                "actual": [
+                    {
+                        "id": 1,
+                        "consultation_assignment_id": 1,
+                        "status": "pending_amount"
+                    }
+                ]
+            },
+            {
+                "name": "tidak ada pesan chat",
+                "ok": true,
+                "actual": 0
+            },
+            {
+                "name": "audit consultation.assigned tepat sekali",
+                "ok": true,
+                "actual": 1
+            },
+            {
+                "name": "audit consultation.started tidak ada",
+                "ok": true,
+                "actual": 0
+            }
+        ]
+    },
+    "overlap": {
+        "conclusive": true,
+        "evidence": {
+            "a": {
+                "role": "a",
+                "pid": 3644,
+                "db_pid": 3644,
+                "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_a",
+                "state": "active",
+                "wait_event_type": "Lock",
+                "wait_event": "transactionid",
+                "backend_xid": null,
+                "xact_start": "2026-12-13 13:04:57.587917+07",
+                "query_start": "2026-12-13 13:04:57.595787+07",
+                "state_change": "2026-12-13 13:04:57.595788+07",
+                "blockers": [
+                    2872
+                ],
+                "direct_blockers": [
+                    2872
+                ],
+                "blocker_path": [
+                    3644,
+                    2872
+                ],
+                "root_coordinator_pid": 2872,
+                "coordinator_pid": 2872,
+                "lock_classification": "row_lock",
+                "lock_target": {
+                    "waiting": {
+                        "pid": 3644,
+                        "locktype": "transactionid",
+                        "mode": "ShareLock",
+                        "granted": false,
+                        "transactionid": "5830",
+                        "relation_oid": null,
+                        "relation_name": null,
+                        "relation_schema": null,
+                        "page": null,
+                        "tuple": null
+                    },
+                    "held_tuple": {
+                        "pid": 3644,
+                        "locktype": "tuple",
+                        "mode": "AccessExclusiveLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 20719,
+                        "relation_name": "cases",
+                        "relation_schema": "public",
+                        "page": 0,
+                        "tuple": 5
+                    },
+                    "case_target": "20719:0:5"
+                },
+                "target_verified": true,
+                "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                "first_seen_at": 1797141898.275111
+            },
+            "b": {
+                "role": "b",
+                "pid": 18052,
+                "db_pid": 18052,
+                "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_b",
+                "state": "active",
+                "wait_event_type": "Lock",
+                "wait_event": "tuple",
+                "backend_xid": null,
+                "xact_start": "2026-12-13 13:04:58.362733+07",
+                "query_start": "2026-12-13 13:04:58.370221+07",
+                "state_change": "2026-12-13 13:04:58.370221+07",
+                "blockers": [
+                    3644
+                ],
+                "direct_blockers": [
+                    3644
+                ],
+                "blocker_path": [
+                    18052,
+                    3644,
+                    2872
+                ],
+                "root_coordinator_pid": 2872,
+                "coordinator_pid": 2872,
+                "lock_classification": "row_lock",
+                "lock_target": {
+                    "waiting": {
+                        "pid": 18052,
+                        "locktype": "tuple",
+                        "mode": "AccessExclusiveLock",
+                        "granted": false,
+                        "transactionid": null,
+                        "relation_oid": 20719,
+                        "relation_name": "cases",
+                        "relation_schema": "public",
+                        "page": 0,
+                        "tuple": 5
+                    },
+                    "held_tuple": null,
+                    "case_target": "20719:0:5"
+                },
+                "target_verified": true,
+                "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                "first_seen_at": 1797141898.412447
+            }
+        },
+        "discarded_evidence": [
+            {
+                "role": "b",
+                "db_pid": 18052,
+                "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_b",
+                "wait_event_type": "Client",
+                "wait_event": "ClientRead",
+                "backend_xid": null,
+                "xact_start": null,
+                "query_start": "2026-12-13 13:04:58.273335+07",
+                "state_change": "2026-12-13 13:04:58.27341+07",
+                "blockers": [],
+                "blocker_path": null,
+                "lock_classification": "other_lock",
+                "lock_target": null,
+                "query": "DEALLOCATE pdo_stmt_00000005",
+                "rejected_reason": "state bukan active",
+                "occurrences": 1
+            },
+            {
+                "role": "b",
+                "db_pid": 18052,
+                "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_b",
+                "wait_event_type": "Client",
+                "wait_event": "ClientRead",
+                "backend_xid": null,
+                "xact_start": null,
+                "query_start": "2026-12-13 13:04:58.310332+07",
+                "state_change": "2026-12-13 13:04:58.310372+07",
+                "blockers": [],
+                "blocker_path": null,
+                "lock_classification": "other_lock",
+                "lock_target": null,
+                "query": "DEALLOCATE pdo_stmt_00000007",
+                "rejected_reason": "state bukan active",
+                "occurrences": 1
+            }
+        ],
+        "pg_locks": [
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20755,
+                "relation_name": "cases_case_number_unique",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 12226,
+                "relation_name": "pg_stat_activity",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 2615,
+                "relation_name": "pg_namespace",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 1262,
+                "relation_name": "pg_database",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 12073,
+                "relation_name": "pg_locks",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 21145,
+                "relation_name": "cases_payment_mode_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20719,
+                "relation_name": "cases",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 2676,
+                "relation_name": "pg_authid_rolname_index",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 2677,
+                "relation_name": "pg_authid_oid_index",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 1260,
+                "relation_name": "pg_authid",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 21146,
+                "relation_name": "cases_public_ref_unique",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 2672,
+                "relation_name": "pg_database_oid_index",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 1259,
+                "relation_name": "pg_class",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 2663,
+                "relation_name": "pg_class_relname_nsp_index",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20739,
+                "relation_name": "cases_pkey",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 3455,
+                "relation_name": "pg_class_tblspc_relfilenode_index",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20751,
+                "relation_name": "cases_client_id_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 2684,
+                "relation_name": "pg_namespace_nspname_index",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20752,
+                "relation_name": "cases_expert_id_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 21517,
+                "relation_name": "cases_consultation_status_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 2685,
+                "relation_name": "pg_namespace_oid_index",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20753,
+                "relation_name": "cases_status_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 2662,
+                "relation_name": "pg_class_oid_index",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 2671,
+                "relation_name": "pg_database_datname_index",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20754,
+                "relation_name": "cases_category_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "transactionid",
+                "mode": "ExclusiveLock",
+                "granted": true,
+                "transactionid": "5830",
+                "relation_oid": null,
+                "relation_name": null,
+                "relation_schema": null,
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "virtualxid",
+                "mode": "ExclusiveLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": null,
+                "relation_name": null,
+                "relation_schema": null,
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "transactionid",
+                "mode": "ShareLock",
+                "granted": false,
+                "transactionid": "5830",
+                "relation_oid": null,
+                "relation_name": null,
+                "relation_schema": null,
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 21517,
+                "relation_name": "cases_consultation_status_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20739,
+                "relation_name": "cases_pkey",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20751,
+                "relation_name": "cases_client_id_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20752,
+                "relation_name": "cases_expert_id_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20753,
+                "relation_name": "cases_status_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20754,
+                "relation_name": "cases_category_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20755,
+                "relation_name": "cases_case_number_unique",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20719,
+                "relation_name": "cases",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 21145,
+                "relation_name": "cases_payment_mode_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 21146,
+                "relation_name": "cases_public_ref_unique",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "tuple",
+                "mode": "AccessExclusiveLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20719,
+                "relation_name": "cases",
+                "relation_schema": "public",
+                "page": 0,
+                "tuple": 5
+            },
+            {
+                "pid": 3644,
+                "locktype": "virtualxid",
+                "mode": "ExclusiveLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": null,
+                "relation_name": null,
+                "relation_schema": null,
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "tuple",
+                "mode": "AccessExclusiveLock",
+                "granted": false,
+                "transactionid": null,
+                "relation_oid": 20719,
+                "relation_name": "cases",
+                "relation_schema": "public",
+                "page": 0,
+                "tuple": 5
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20755,
+                "relation_name": "cases_case_number_unique",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 21517,
+                "relation_name": "cases_consultation_status_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 21145,
+                "relation_name": "cases_payment_mode_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20753,
+                "relation_name": "cases_status_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20752,
+                "relation_name": "cases_expert_id_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20751,
+                "relation_name": "cases_client_id_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20719,
+                "relation_name": "cases",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20754,
+                "relation_name": "cases_category_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 21146,
+                "relation_name": "cases_public_ref_unique",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20739,
+                "relation_name": "cases_pkey",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "virtualxid",
+                "mode": "ExclusiveLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": null,
+                "relation_name": null,
+                "relation_schema": null,
+                "page": null,
+                "tuple": null
+            }
+        ],
+        "lock_target": "20719:0:5",
+        "blocker_chains": {
+            "a": [
+                3644,
+                2872
+            ],
+            "b": [
+                18052,
+                3644,
+                2872
+            ]
+        },
+        "elapsed_ms": 139,
+        "missing": [],
+        "coordinator_pid": 2872
+    },
+    "wait_seconds": {
+        "a": 0,
+        "b": 0
+    },
+    "workers": {
+        "a": {
+            "plan": {
+                "action": "accept",
+                "actor": "paralegal_a"
+            },
+            "actor_id": 14,
+            "ready": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-060455-9e12711d\\worker-a.ready.json",
+            "result_file": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-060455-9e12711d\\worker-a.result.json",
+            "stdout": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-060455-9e12711d\\worker-a.stdout.log",
+            "stderr": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-060455-9e12711d\\worker-a.stderr.log",
+            "phase_file": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-060455-9e12711d\\worker-a.phase.log",
+            "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_a",
+            "case_id": 5,
+            "public_ref": "cb1e12e9-ef54-454b-a3b3-0aed4c89c4b3",
+            "ready_data": {
+                "pid": 17844,
+                "db_pid": 3644,
+                "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_a",
+                "ready_at": 1797141897.497153
+            },
+            "process_result": {
+                "exit_code": 0,
+                "timed_out": false
+            },
+            "result": {
+                "run_id": "conc-20261213-060455-9e12711d",
+                "role": "a",
+                "action": "accept",
+                "actor_id": 14,
+                "case_id": 5,
+                "public_ref": "cb1e12e9-ef54-454b-a3b3-0aed4c89c4b3",
+                "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_a",
+                "db_pid": 3644,
+                "http": {
+                    "status": 200,
+                    "body": {
+                        "success": true,
+                        "message": "Konsultasi berhasil diterima.",
+                        "data": {
+                            "public_ref": "cb1e12e9-ef54-454b-a3b3-0aed4c89c4b3",
+                            "case_id": 5,
+                            "consultation_status": "assigned",
+                            "assigned_at": "2026-12-13T06:04:58.000000Z",
+                            "permissions": {
+                                "can_release": true
+                            }
+                        }
+                    }
+                },
+                "duration_ms": 1986,
+                "error": null
+            },
+            "phase_log": [
+                "{\"at\":\"2026-12-13T06:04:56+00:00\",\"phase\":\"bootstrap\",\"context\":[]}",
+                "{\"at\":\"2026-12-13T06:04:56+00:00\",\"phase\":\"guard\",\"context\":[]}",
+                "{\"at\":\"2026-12-13T06:04:57+00:00\",\"phase\":\"database_connection\",\"context\":[]}",
+                "{\"at\":\"2026-12-13T06:04:57+00:00\",\"phase\":\"application_name_set\",\"context\":{\"application_name\":\"rci_conc_conc_20261213_060455_9e12711d_worker_a\",\"db_pid\":3644}}",
+                "{\"at\":\"2026-12-13T06:04:57+00:00\",\"phase\":\"ready\",\"context\":{\"ready_at\":1797141897.497478}}",
+                "{\"at\":\"2026-12-13T06:04:57+00:00\",\"phase\":\"advisory_wait\",\"context\":{\"gate_key\":2277024005}}",
+                "{\"at\":\"2026-12-13T06:04:57+00:00\",\"phase\":\"advisory_acquired\",\"context\":{\"gate_key\":2277024005}}",
+                "{\"at\":\"2026-12-13T06:04:57+00:00\",\"phase\":\"request_start\",\"context\":{\"action\":\"accept\",\"uri\":\"/api/v1/paralegal/consultations/queue/cb1e12e9-ef54-454b-a3b3-0aed4c89c4b3/accept\"}}",
+                "{\"at\":\"2026-12-13T06:04:59+00:00\",\"phase\":\"request_complete\",\"context\":{\"status\":200,\"duration_ms\":1986}}",
+                "{\"at\":\"2026-12-13T06:04:59+00:00\",\"phase\":\"result_written\",\"context\":{\"result_file\":\"C:\\\\laragon\\\\www\\\\rci-app\\\\tests\\\\Concurrency/manifests\\\\conc-20261213-060455-9e12711d\\\\worker-a.result.json\",\"written\":true}}",
+                "{\"at\":\"2026-12-13T06:04:59+00:00\",\"phase\":\"shutdown\",\"context\":{\"fatal\":false}}"
+            ]
+        },
+        "b": {
+            "plan": {
+                "action": "accept",
+                "actor": "paralegal_b"
+            },
+            "actor_id": 15,
+            "ready": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-060455-9e12711d\\worker-b.ready.json",
+            "result_file": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-060455-9e12711d\\worker-b.result.json",
+            "stdout": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-060455-9e12711d\\worker-b.stdout.log",
+            "stderr": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-060455-9e12711d\\worker-b.stderr.log",
+            "phase_file": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-060455-9e12711d\\worker-b.phase.log",
+            "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_b",
+            "case_id": 5,
+            "public_ref": "cb1e12e9-ef54-454b-a3b3-0aed4c89c4b3",
+            "ready_data": {
+                "pid": 13924,
+                "db_pid": 18052,
+                "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_b",
+                "ready_at": 1797141898.259139
+            },
+            "process_result": {
+                "exit_code": 0,
+                "timed_out": false
+            },
+            "result": {
+                "run_id": "conc-20261213-060455-9e12711d",
+                "role": "b",
+                "action": "accept",
+                "actor_id": 15,
+                "case_id": 5,
+                "public_ref": "cb1e12e9-ef54-454b-a3b3-0aed4c89c4b3",
+                "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_b",
+                "db_pid": 18052,
+                "http": {
+                    "status": 409,
+                    "body": {
+                        "success": false,
+                        "code": "ASSIGNMENT_CONFLICT",
+                        "message": "Konsultasi sudah diterima paralegal lain atau statusnya tidak lagi tersedia.",
+                        "data": null
+                    }
+                },
+                "duration_ms": 1211,
+                "error": null
+            },
+            "phase_log": [
+                "{\"at\":\"2026-12-13T06:04:57+00:00\",\"phase\":\"bootstrap\",\"context\":[]}",
+                "{\"at\":\"2026-12-13T06:04:57+00:00\",\"phase\":\"guard\",\"context\":[]}",
+                "{\"at\":\"2026-12-13T06:04:58+00:00\",\"phase\":\"database_connection\",\"context\":[]}",
+                "{\"at\":\"2026-12-13T06:04:58+00:00\",\"phase\":\"application_name_set\",\"context\":{\"application_name\":\"rci_conc_conc_20261213_060455_9e12711d_worker_b\",\"db_pid\":18052}}",
+                "{\"at\":\"2026-12-13T06:04:58+00:00\",\"phase\":\"ready\",\"context\":{\"ready_at\":1797141898.259734}}",
+                "{\"at\":\"2026-12-13T06:04:58+00:00\",\"phase\":\"advisory_wait\",\"context\":{\"gate_key\":514977983}}",
+                "{\"at\":\"2026-12-13T06:04:58+00:00\",\"phase\":\"advisory_acquired\",\"context\":{\"gate_key\":514977983}}",
+                "{\"at\":\"2026-12-13T06:04:58+00:00\",\"phase\":\"request_start\",\"context\":{\"action\":\"accept\",\"uri\":\"/api/v1/paralegal/consultations/queue/cb1e12e9-ef54-454b-a3b3-0aed4c89c4b3/accept\"}}",
+                "{\"at\":\"2026-12-13T06:04:59+00:00\",\"phase\":\"request_complete\",\"context\":{\"status\":409,\"duration_ms\":1211}}",
+                "{\"at\":\"2026-12-13T06:04:59+00:00\",\"phase\":\"result_written\",\"context\":{\"result_file\":\"C:\\\\laragon\\\\www\\\\rci-app\\\\tests\\\\Concurrency/manifests\\\\conc-20261213-060455-9e12711d\\\\worker-b.result.json\",\"written\":true}}",
+                "{\"at\":\"2026-12-13T06:04:59+00:00\",\"phase\":\"shutdown\",\"context\":{\"fatal\":false}}"
+            ]
+        }
+    },
+    "snapshot": {
+        "case": {
+            "id": 5,
+            "consultation_status": "assigned",
+            "consultation_started_at": null,
+            "consultation_completed_at": null
+        },
+        "assignments": [
+            {
+                "id": 1,
+                "paralegal_id": 14,
+                "status": "active",
+                "active_case_id": 5,
+                "release_reason": null
+            }
+        ],
+        "honoraria": [
+            {
+                "id": 1,
+                "consultation_assignment_id": 1,
+                "status": "pending_amount"
+            }
+        ],
+        "chat_count": 0,
+        "audit": {
+            "consultation.assigned": 1
+        }
+    },
+    "cleanup": {
+        "ok": true,
+        "tables": {
+            "compliance_flags": {
+                "expected": 0,
+                "deleted": 0,
+                "remaining": 0
+            },
+            "audit_events": {
+                "expected": 1,
+                "deleted": 1,
+                "remaining": 0
+            },
+            "chat_messages": {
+                "expected": 0,
+                "deleted": 0,
+                "remaining": 0
+            },
+            "consultation_honoraria": {
+                "expected": 0,
+                "deleted": 0,
+                "remaining": 0
+            },
+            "consultation_assignments": {
+                "expected": 0,
+                "deleted": 0,
+                "remaining": 0
+            },
+            "cases": {
+                "expected": 1,
+                "deleted": 1,
+                "remaining": 0
+            },
+            "subscriptions": {
+                "expected": 1,
+                "deleted": 1,
+                "remaining": 0
+            },
+            "expert_profiles": {
+                "expected": 2,
+                "deleted": 2,
+                "remaining": 0
+            },
+            "personal_access_tokens": {
+                "expected": 0,
+                "deleted": 0,
+                "remaining": 0
+            },
+            "users": {
+                "expected": 3,
+                "deleted": 3,
+                "remaining": 0
+            }
+        },
+        "remaining": [],
+        "delete_failures": []
+    },
+    "process_status": {
+        "a": {
+            "role": "a",
+            "pid": 17844,
+            "db_pid": 3644,
+            "ready_at": 1797141897.497153,
+            "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_a",
+            "captured_at": "2026-12-13T06:04:59+00:00",
+            "running": false,
+            "exitcode": 0,
+            "signaled": null,
+            "termsig": null,
+            "stopped": null,
+            "last_phase": "shutdown",
+            "seen_in_pg_stat_activity": false,
+            "diagnostic": null
+        },
+        "b": {
+            "role": "b",
+            "pid": 13924,
+            "db_pid": 18052,
+            "ready_at": 1797141898.259139,
+            "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_b",
+            "captured_at": "2026-12-13T06:04:59+00:00",
+            "running": false,
+            "exitcode": 0,
+            "signaled": null,
+            "termsig": null,
+            "stopped": null,
+            "last_phase": "shutdown",
+            "seen_in_pg_stat_activity": false,
+            "diagnostic": null
+        }
+    },
+    "fatal": null,
+    "exception": null,
+    "diagnostic": {
+        "conclusive": true,
+        "evidence": {
+            "a": {
+                "role": "a",
+                "pid": 3644,
+                "db_pid": 3644,
+                "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_a",
+                "state": "active",
+                "wait_event_type": "Lock",
+                "wait_event": "transactionid",
+                "backend_xid": null,
+                "xact_start": "2026-12-13 13:04:57.587917+07",
+                "query_start": "2026-12-13 13:04:57.595787+07",
+                "state_change": "2026-12-13 13:04:57.595788+07",
+                "blockers": [
+                    2872
+                ],
+                "direct_blockers": [
+                    2872
+                ],
+                "blocker_path": [
+                    3644,
+                    2872
+                ],
+                "root_coordinator_pid": 2872,
+                "coordinator_pid": 2872,
+                "lock_classification": "row_lock",
+                "lock_target": {
+                    "waiting": {
+                        "pid": 3644,
+                        "locktype": "transactionid",
+                        "mode": "ShareLock",
+                        "granted": false,
+                        "transactionid": "5830",
+                        "relation_oid": null,
+                        "relation_name": null,
+                        "relation_schema": null,
+                        "page": null,
+                        "tuple": null
+                    },
+                    "held_tuple": {
+                        "pid": 3644,
+                        "locktype": "tuple",
+                        "mode": "AccessExclusiveLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 20719,
+                        "relation_name": "cases",
+                        "relation_schema": "public",
+                        "page": 0,
+                        "tuple": 5
+                    },
+                    "case_target": "20719:0:5"
+                },
+                "target_verified": true,
+                "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                "first_seen_at": 1797141898.275111
+            },
+            "b": {
+                "role": "b",
+                "pid": 18052,
+                "db_pid": 18052,
+                "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_b",
+                "state": "active",
+                "wait_event_type": "Lock",
+                "wait_event": "tuple",
+                "backend_xid": null,
+                "xact_start": "2026-12-13 13:04:58.362733+07",
+                "query_start": "2026-12-13 13:04:58.370221+07",
+                "state_change": "2026-12-13 13:04:58.370221+07",
+                "blockers": [
+                    3644
+                ],
+                "direct_blockers": [
+                    3644
+                ],
+                "blocker_path": [
+                    18052,
+                    3644,
+                    2872
+                ],
+                "root_coordinator_pid": 2872,
+                "coordinator_pid": 2872,
+                "lock_classification": "row_lock",
+                "lock_target": {
+                    "waiting": {
+                        "pid": 18052,
+                        "locktype": "tuple",
+                        "mode": "AccessExclusiveLock",
+                        "granted": false,
+                        "transactionid": null,
+                        "relation_oid": 20719,
+                        "relation_name": "cases",
+                        "relation_schema": "public",
+                        "page": 0,
+                        "tuple": 5
+                    },
+                    "held_tuple": null,
+                    "case_target": "20719:0:5"
+                },
+                "target_verified": true,
+                "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                "first_seen_at": 1797141898.412447
+            }
+        },
+        "discarded_evidence": [
+            {
+                "role": "b",
+                "db_pid": 18052,
+                "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_b",
+                "wait_event_type": "Client",
+                "wait_event": "ClientRead",
+                "backend_xid": null,
+                "xact_start": null,
+                "query_start": "2026-12-13 13:04:58.273335+07",
+                "state_change": "2026-12-13 13:04:58.27341+07",
+                "blockers": [],
+                "blocker_path": null,
+                "lock_classification": "other_lock",
+                "lock_target": null,
+                "query": "DEALLOCATE pdo_stmt_00000005",
+                "rejected_reason": "state bukan active",
+                "occurrences": 1
+            },
+            {
+                "role": "b",
+                "db_pid": 18052,
+                "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_b",
+                "wait_event_type": "Client",
+                "wait_event": "ClientRead",
+                "backend_xid": null,
+                "xact_start": null,
+                "query_start": "2026-12-13 13:04:58.310332+07",
+                "state_change": "2026-12-13 13:04:58.310372+07",
+                "blockers": [],
+                "blocker_path": null,
+                "lock_classification": "other_lock",
+                "lock_target": null,
+                "query": "DEALLOCATE pdo_stmt_00000007",
+                "rejected_reason": "state bukan active",
+                "occurrences": 1
+            }
+        ],
+        "pg_locks": [
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20755,
+                "relation_name": "cases_case_number_unique",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 12226,
+                "relation_name": "pg_stat_activity",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 2615,
+                "relation_name": "pg_namespace",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 1262,
+                "relation_name": "pg_database",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 12073,
+                "relation_name": "pg_locks",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 21145,
+                "relation_name": "cases_payment_mode_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20719,
+                "relation_name": "cases",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 2676,
+                "relation_name": "pg_authid_rolname_index",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 2677,
+                "relation_name": "pg_authid_oid_index",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 1260,
+                "relation_name": "pg_authid",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 21146,
+                "relation_name": "cases_public_ref_unique",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 2672,
+                "relation_name": "pg_database_oid_index",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 1259,
+                "relation_name": "pg_class",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 2663,
+                "relation_name": "pg_class_relname_nsp_index",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20739,
+                "relation_name": "cases_pkey",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 3455,
+                "relation_name": "pg_class_tblspc_relfilenode_index",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20751,
+                "relation_name": "cases_client_id_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 2684,
+                "relation_name": "pg_namespace_nspname_index",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20752,
+                "relation_name": "cases_expert_id_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 21517,
+                "relation_name": "cases_consultation_status_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 2685,
+                "relation_name": "pg_namespace_oid_index",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20753,
+                "relation_name": "cases_status_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 2662,
+                "relation_name": "pg_class_oid_index",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "AccessShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 2671,
+                "relation_name": "pg_database_datname_index",
+                "relation_schema": "pg_catalog",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20754,
+                "relation_name": "cases_category_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "transactionid",
+                "mode": "ExclusiveLock",
+                "granted": true,
+                "transactionid": "5830",
+                "relation_oid": null,
+                "relation_name": null,
+                "relation_schema": null,
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 2872,
+                "locktype": "virtualxid",
+                "mode": "ExclusiveLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": null,
+                "relation_name": null,
+                "relation_schema": null,
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "transactionid",
+                "mode": "ShareLock",
+                "granted": false,
+                "transactionid": "5830",
+                "relation_oid": null,
+                "relation_name": null,
+                "relation_schema": null,
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 21517,
+                "relation_name": "cases_consultation_status_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20739,
+                "relation_name": "cases_pkey",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20751,
+                "relation_name": "cases_client_id_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20752,
+                "relation_name": "cases_expert_id_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20753,
+                "relation_name": "cases_status_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20754,
+                "relation_name": "cases_category_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20755,
+                "relation_name": "cases_case_number_unique",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20719,
+                "relation_name": "cases",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 21145,
+                "relation_name": "cases_payment_mode_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 21146,
+                "relation_name": "cases_public_ref_unique",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 3644,
+                "locktype": "tuple",
+                "mode": "AccessExclusiveLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20719,
+                "relation_name": "cases",
+                "relation_schema": "public",
+                "page": 0,
+                "tuple": 5
+            },
+            {
+                "pid": 3644,
+                "locktype": "virtualxid",
+                "mode": "ExclusiveLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": null,
+                "relation_name": null,
+                "relation_schema": null,
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "tuple",
+                "mode": "AccessExclusiveLock",
+                "granted": false,
+                "transactionid": null,
+                "relation_oid": 20719,
+                "relation_name": "cases",
+                "relation_schema": "public",
+                "page": 0,
+                "tuple": 5
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20755,
+                "relation_name": "cases_case_number_unique",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 21517,
+                "relation_name": "cases_consultation_status_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 21145,
+                "relation_name": "cases_payment_mode_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20753,
+                "relation_name": "cases_status_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20752,
+                "relation_name": "cases_expert_id_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20751,
+                "relation_name": "cases_client_id_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20719,
+                "relation_name": "cases",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20754,
+                "relation_name": "cases_category_index",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 21146,
+                "relation_name": "cases_public_ref_unique",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "relation",
+                "mode": "RowShareLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": 20739,
+                "relation_name": "cases_pkey",
+                "relation_schema": "public",
+                "page": null,
+                "tuple": null
+            },
+            {
+                "pid": 18052,
+                "locktype": "virtualxid",
+                "mode": "ExclusiveLock",
+                "granted": true,
+                "transactionid": null,
+                "relation_oid": null,
+                "relation_name": null,
+                "relation_schema": null,
+                "page": null,
+                "tuple": null
+            }
+        ],
+        "lock_target": "20719:0:5",
+        "blocker_chains": {
+            "a": [
+                3644,
+                2872
+            ],
+            "b": [
+                18052,
+                3644,
+                2872
+            ]
+        },
+        "elapsed_ms": 139,
+        "missing": [],
+        "coordinator_pid": 2872
+    },
+    "activity": null,
+    "diagnostics": {
+        "fixture_transaction": {
+            "connection": "pgsql",
+            "database": "rci_staging",
+            "transaction_level": 0,
+            "captured_at": "2026-12-13T06:04:56+00:00"
+        },
+        "coordinator_xid": "5830",
+        "ready": {
+            "a": true,
+            "b": true
+        },
+        "first_wait": {
+            "a": {
+                "conclusive": true,
+                "evidence": {
+                    "a": {
+                        "role": "a",
+                        "pid": 3644,
+                        "db_pid": 3644,
+                        "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_a",
+                        "state": "active",
+                        "wait_event_type": "Lock",
+                        "wait_event": "transactionid",
+                        "backend_xid": null,
+                        "xact_start": "2026-12-13 13:04:57.587917+07",
+                        "query_start": "2026-12-13 13:04:57.595787+07",
+                        "state_change": "2026-12-13 13:04:57.595788+07",
+                        "blockers": [
+                            2872
+                        ],
+                        "direct_blockers": [
+                            2872
+                        ],
+                        "blocker_path": [
+                            3644,
+                            2872
+                        ],
+                        "root_coordinator_pid": 2872,
+                        "coordinator_pid": 2872,
+                        "lock_classification": "row_lock",
+                        "lock_target": {
+                            "waiting": {
+                                "pid": 3644,
+                                "locktype": "transactionid",
+                                "mode": "ShareLock",
+                                "granted": false,
+                                "transactionid": "5830",
+                                "relation_oid": null,
+                                "relation_name": null,
+                                "relation_schema": null,
+                                "page": null,
+                                "tuple": null
+                            },
+                            "held_tuple": {
+                                "pid": 3644,
+                                "locktype": "tuple",
+                                "mode": "AccessExclusiveLock",
+                                "granted": true,
+                                "transactionid": null,
+                                "relation_oid": 20719,
+                                "relation_name": "cases",
+                                "relation_schema": "public",
+                                "page": 0,
+                                "tuple": 5
+                            },
+                            "case_target": null
+                        },
+                        "target_verified": true,
+                        "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                        "first_seen_at": 1797141897.640443
+                    }
+                },
+                "discarded_evidence": [
+                    {
+                        "role": "a",
+                        "db_pid": 3644,
+                        "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_a",
+                        "wait_event_type": "Client",
+                        "wait_event": "ClientRead",
+                        "backend_xid": null,
+                        "xact_start": null,
+                        "query_start": "2026-12-13 13:04:57.506271+07",
+                        "state_change": "2026-12-13 13:04:57.50629+07",
+                        "blockers": [],
+                        "blocker_path": null,
+                        "lock_classification": "other_lock",
+                        "lock_target": null,
+                        "query": "DEALLOCATE pdo_stmt_00000005",
+                        "rejected_reason": "state bukan active",
+                        "occurrences": 1
+                    },
+                    {
+                        "role": "a",
+                        "db_pid": 3644,
+                        "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_a",
+                        "wait_event_type": "Client",
+                        "wait_event": "ClientRead",
+                        "backend_xid": null,
+                        "xact_start": null,
+                        "query_start": "2026-12-13 13:04:57.53337+07",
+                        "state_change": "2026-12-13 13:04:57.533422+07",
+                        "blockers": [],
+                        "blocker_path": null,
+                        "lock_classification": "other_lock",
+                        "lock_target": null,
+                        "query": "DEALLOCATE pdo_stmt_00000007",
+                        "rejected_reason": "state bukan active",
+                        "occurrences": 1
+                    }
+                ],
+                "pg_locks": [
+                    {
+                        "pid": 2872,
+                        "locktype": "advisory",
+                        "mode": "ExclusiveLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": null,
+                        "relation_name": null,
+                        "relation_schema": null,
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "AccessShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 2663,
+                        "relation_name": "pg_class_relname_nsp_index",
+                        "relation_schema": "pg_catalog",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "AccessShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 3455,
+                        "relation_name": "pg_class_tblspc_relfilenode_index",
+                        "relation_schema": "pg_catalog",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "AccessShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 2684,
+                        "relation_name": "pg_namespace_nspname_index",
+                        "relation_schema": "pg_catalog",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "AccessShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 2685,
+                        "relation_name": "pg_namespace_oid_index",
+                        "relation_schema": "pg_catalog",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "AccessShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 2671,
+                        "relation_name": "pg_database_datname_index",
+                        "relation_schema": "pg_catalog",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "AccessShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 2672,
+                        "relation_name": "pg_database_oid_index",
+                        "relation_schema": "pg_catalog",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "AccessShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 2676,
+                        "relation_name": "pg_authid_rolname_index",
+                        "relation_schema": "pg_catalog",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "AccessShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 2677,
+                        "relation_name": "pg_authid_oid_index",
+                        "relation_schema": "pg_catalog",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "AccessShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 1260,
+                        "relation_name": "pg_authid",
+                        "relation_schema": "pg_catalog",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 20739,
+                        "relation_name": "cases_pkey",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "AccessShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 2662,
+                        "relation_name": "pg_class_oid_index",
+                        "relation_schema": "pg_catalog",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 20751,
+                        "relation_name": "cases_client_id_index",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 20752,
+                        "relation_name": "cases_expert_id_index",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 20753,
+                        "relation_name": "cases_status_index",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 20754,
+                        "relation_name": "cases_category_index",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 20755,
+                        "relation_name": "cases_case_number_unique",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "AccessShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 1259,
+                        "relation_name": "pg_class",
+                        "relation_schema": "pg_catalog",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "AccessShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 12226,
+                        "relation_name": "pg_stat_activity",
+                        "relation_schema": "pg_catalog",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "AccessShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 2615,
+                        "relation_name": "pg_namespace",
+                        "relation_schema": "pg_catalog",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "AccessShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 1262,
+                        "relation_name": "pg_database",
+                        "relation_schema": "pg_catalog",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "AccessShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 12073,
+                        "relation_name": "pg_locks",
+                        "relation_schema": "pg_catalog",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 20719,
+                        "relation_name": "cases",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 21145,
+                        "relation_name": "cases_payment_mode_index",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 21146,
+                        "relation_name": "cases_public_ref_unique",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 21517,
+                        "relation_name": "cases_consultation_status_index",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "transactionid",
+                        "mode": "ExclusiveLock",
+                        "granted": true,
+                        "transactionid": "5830",
+                        "relation_oid": null,
+                        "relation_name": null,
+                        "relation_schema": null,
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 2872,
+                        "locktype": "virtualxid",
+                        "mode": "ExclusiveLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": null,
+                        "relation_name": null,
+                        "relation_schema": null,
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 3644,
+                        "locktype": "transactionid",
+                        "mode": "ShareLock",
+                        "granted": false,
+                        "transactionid": "5830",
+                        "relation_oid": null,
+                        "relation_name": null,
+                        "relation_schema": null,
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 3644,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 20751,
+                        "relation_name": "cases_client_id_index",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 3644,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 20719,
+                        "relation_name": "cases",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 3644,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 20753,
+                        "relation_name": "cases_status_index",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 3644,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 21517,
+                        "relation_name": "cases_consultation_status_index",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 3644,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 20752,
+                        "relation_name": "cases_expert_id_index",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 3644,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 20754,
+                        "relation_name": "cases_category_index",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 3644,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 21145,
+                        "relation_name": "cases_payment_mode_index",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 3644,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 20755,
+                        "relation_name": "cases_case_number_unique",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 3644,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 20739,
+                        "relation_name": "cases_pkey",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 3644,
+                        "locktype": "relation",
+                        "mode": "RowShareLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 21146,
+                        "relation_name": "cases_public_ref_unique",
+                        "relation_schema": "public",
+                        "page": null,
+                        "tuple": null
+                    },
+                    {
+                        "pid": 3644,
+                        "locktype": "tuple",
+                        "mode": "AccessExclusiveLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": 20719,
+                        "relation_name": "cases",
+                        "relation_schema": "public",
+                        "page": 0,
+                        "tuple": 5
+                    },
+                    {
+                        "pid": 3644,
+                        "locktype": "virtualxid",
+                        "mode": "ExclusiveLock",
+                        "granted": true,
+                        "transactionid": null,
+                        "relation_oid": null,
+                        "relation_name": null,
+                        "relation_schema": null,
+                        "page": null,
+                        "tuple": null
+                    }
+                ],
+                "lock_target": null,
+                "blocker_chains": {
+                    "a": [
+                        3644,
+                        2872
+                    ]
+                },
+                "elapsed_ms": 134,
+                "missing": [],
+                "coordinator_pid": 2872
+            }
+        },
+        "case_target": {
+            "case_id": 5,
+            "public_ref": "cb1e12e9-ef54-454b-a3b3-0aed4c89c4b3",
+            "workers": {
+                "a": {
+                    "case_id": 5,
+                    "public_ref": "cb1e12e9-ef54-454b-a3b3-0aed4c89c4b3",
+                    "matches_manifest": true
+                },
+                "b": {
+                    "case_id": 5,
+                    "public_ref": "cb1e12e9-ef54-454b-a3b3-0aed4c89c4b3",
+                    "matches_manifest": true
+                }
+            },
+            "same_case": true
+        },
+        "final_wait": {
+            "conclusive": true,
+            "evidence": {
+                "a": {
+                    "role": "a",
+                    "pid": 3644,
+                    "db_pid": 3644,
+                    "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_a",
+                    "state": "active",
+                    "wait_event_type": "Lock",
+                    "wait_event": "transactionid",
+                    "backend_xid": null,
+                    "xact_start": "2026-12-13 13:04:57.587917+07",
+                    "query_start": "2026-12-13 13:04:57.595787+07",
+                    "state_change": "2026-12-13 13:04:57.595788+07",
+                    "blockers": [
+                        2872
+                    ],
+                    "direct_blockers": [
+                        2872
+                    ],
+                    "blocker_path": [
+                        3644,
+                        2872
+                    ],
+                    "root_coordinator_pid": 2872,
+                    "coordinator_pid": 2872,
+                    "lock_classification": "row_lock",
+                    "lock_target": {
+                        "waiting": {
+                            "pid": 3644,
+                            "locktype": "transactionid",
+                            "mode": "ShareLock",
+                            "granted": false,
+                            "transactionid": "5830",
+                            "relation_oid": null,
+                            "relation_name": null,
+                            "relation_schema": null,
+                            "page": null,
+                            "tuple": null
+                        },
+                        "held_tuple": {
+                            "pid": 3644,
+                            "locktype": "tuple",
+                            "mode": "AccessExclusiveLock",
+                            "granted": true,
+                            "transactionid": null,
+                            "relation_oid": 20719,
+                            "relation_name": "cases",
+                            "relation_schema": "public",
+                            "page": 0,
+                            "tuple": 5
+                        },
+                        "case_target": "20719:0:5"
+                    },
+                    "target_verified": true,
+                    "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                    "first_seen_at": 1797141898.275111
+                },
+                "b": {
+                    "role": "b",
+                    "pid": 18052,
+                    "db_pid": 18052,
+                    "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_b",
+                    "state": "active",
+                    "wait_event_type": "Lock",
+                    "wait_event": "tuple",
+                    "backend_xid": null,
+                    "xact_start": "2026-12-13 13:04:58.362733+07",
+                    "query_start": "2026-12-13 13:04:58.370221+07",
+                    "state_change": "2026-12-13 13:04:58.370221+07",
+                    "blockers": [
+                        3644
+                    ],
+                    "direct_blockers": [
+                        3644
+                    ],
+                    "blocker_path": [
+                        18052,
+                        3644,
+                        2872
+                    ],
+                    "root_coordinator_pid": 2872,
+                    "coordinator_pid": 2872,
+                    "lock_classification": "row_lock",
+                    "lock_target": {
+                        "waiting": {
+                            "pid": 18052,
+                            "locktype": "tuple",
+                            "mode": "AccessExclusiveLock",
+                            "granted": false,
+                            "transactionid": null,
+                            "relation_oid": 20719,
+                            "relation_name": "cases",
+                            "relation_schema": "public",
+                            "page": 0,
+                            "tuple": 5
+                        },
+                        "held_tuple": null,
+                        "case_target": "20719:0:5"
+                    },
+                    "target_verified": true,
+                    "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                    "first_seen_at": 1797141898.412447
+                }
+            },
+            "discarded_evidence": [
+                {
+                    "role": "b",
+                    "db_pid": 18052,
+                    "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_b",
+                    "wait_event_type": "Client",
+                    "wait_event": "ClientRead",
+                    "backend_xid": null,
+                    "xact_start": null,
+                    "query_start": "2026-12-13 13:04:58.273335+07",
+                    "state_change": "2026-12-13 13:04:58.27341+07",
+                    "blockers": [],
+                    "blocker_path": null,
+                    "lock_classification": "other_lock",
+                    "lock_target": null,
+                    "query": "DEALLOCATE pdo_stmt_00000005",
+                    "rejected_reason": "state bukan active",
+                    "occurrences": 1
+                },
+                {
+                    "role": "b",
+                    "db_pid": 18052,
+                    "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_b",
+                    "wait_event_type": "Client",
+                    "wait_event": "ClientRead",
+                    "backend_xid": null,
+                    "xact_start": null,
+                    "query_start": "2026-12-13 13:04:58.310332+07",
+                    "state_change": "2026-12-13 13:04:58.310372+07",
+                    "blockers": [],
+                    "blocker_path": null,
+                    "lock_classification": "other_lock",
+                    "lock_target": null,
+                    "query": "DEALLOCATE pdo_stmt_00000007",
+                    "rejected_reason": "state bukan active",
+                    "occurrences": 1
+                }
+            ],
+            "pg_locks": [
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20755,
+                    "relation_name": "cases_case_number_unique",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 12226,
+                    "relation_name": "pg_stat_activity",
+                    "relation_schema": "pg_catalog",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 2615,
+                    "relation_name": "pg_namespace",
+                    "relation_schema": "pg_catalog",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 1262,
+                    "relation_name": "pg_database",
+                    "relation_schema": "pg_catalog",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 12073,
+                    "relation_name": "pg_locks",
+                    "relation_schema": "pg_catalog",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 21145,
+                    "relation_name": "cases_payment_mode_index",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20719,
+                    "relation_name": "cases",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 2676,
+                    "relation_name": "pg_authid_rolname_index",
+                    "relation_schema": "pg_catalog",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 2677,
+                    "relation_name": "pg_authid_oid_index",
+                    "relation_schema": "pg_catalog",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 1260,
+                    "relation_name": "pg_authid",
+                    "relation_schema": "pg_catalog",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 21146,
+                    "relation_name": "cases_public_ref_unique",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 2672,
+                    "relation_name": "pg_database_oid_index",
+                    "relation_schema": "pg_catalog",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 1259,
+                    "relation_name": "pg_class",
+                    "relation_schema": "pg_catalog",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 2663,
+                    "relation_name": "pg_class_relname_nsp_index",
+                    "relation_schema": "pg_catalog",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20739,
+                    "relation_name": "cases_pkey",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 3455,
+                    "relation_name": "pg_class_tblspc_relfilenode_index",
+                    "relation_schema": "pg_catalog",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20751,
+                    "relation_name": "cases_client_id_index",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 2684,
+                    "relation_name": "pg_namespace_nspname_index",
+                    "relation_schema": "pg_catalog",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20752,
+                    "relation_name": "cases_expert_id_index",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 21517,
+                    "relation_name": "cases_consultation_status_index",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 2685,
+                    "relation_name": "pg_namespace_oid_index",
+                    "relation_schema": "pg_catalog",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20753,
+                    "relation_name": "cases_status_index",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 2662,
+                    "relation_name": "pg_class_oid_index",
+                    "relation_schema": "pg_catalog",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 2671,
+                    "relation_name": "pg_database_datname_index",
+                    "relation_schema": "pg_catalog",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20754,
+                    "relation_name": "cases_category_index",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "transactionid",
+                    "mode": "ExclusiveLock",
+                    "granted": true,
+                    "transactionid": "5830",
+                    "relation_oid": null,
+                    "relation_name": null,
+                    "relation_schema": null,
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 2872,
+                    "locktype": "virtualxid",
+                    "mode": "ExclusiveLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": null,
+                    "relation_name": null,
+                    "relation_schema": null,
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 3644,
+                    "locktype": "transactionid",
+                    "mode": "ShareLock",
+                    "granted": false,
+                    "transactionid": "5830",
+                    "relation_oid": null,
+                    "relation_name": null,
+                    "relation_schema": null,
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 3644,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 21517,
+                    "relation_name": "cases_consultation_status_index",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 3644,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20739,
+                    "relation_name": "cases_pkey",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 3644,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20751,
+                    "relation_name": "cases_client_id_index",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 3644,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20752,
+                    "relation_name": "cases_expert_id_index",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 3644,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20753,
+                    "relation_name": "cases_status_index",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 3644,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20754,
+                    "relation_name": "cases_category_index",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 3644,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20755,
+                    "relation_name": "cases_case_number_unique",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 3644,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20719,
+                    "relation_name": "cases",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 3644,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 21145,
+                    "relation_name": "cases_payment_mode_index",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 3644,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 21146,
+                    "relation_name": "cases_public_ref_unique",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 3644,
+                    "locktype": "tuple",
+                    "mode": "AccessExclusiveLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20719,
+                    "relation_name": "cases",
+                    "relation_schema": "public",
+                    "page": 0,
+                    "tuple": 5
+                },
+                {
+                    "pid": 3644,
+                    "locktype": "virtualxid",
+                    "mode": "ExclusiveLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": null,
+                    "relation_name": null,
+                    "relation_schema": null,
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 18052,
+                    "locktype": "tuple",
+                    "mode": "AccessExclusiveLock",
+                    "granted": false,
+                    "transactionid": null,
+                    "relation_oid": 20719,
+                    "relation_name": "cases",
+                    "relation_schema": "public",
+                    "page": 0,
+                    "tuple": 5
+                },
+                {
+                    "pid": 18052,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20755,
+                    "relation_name": "cases_case_number_unique",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 18052,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 21517,
+                    "relation_name": "cases_consultation_status_index",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 18052,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 21145,
+                    "relation_name": "cases_payment_mode_index",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 18052,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20753,
+                    "relation_name": "cases_status_index",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 18052,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20752,
+                    "relation_name": "cases_expert_id_index",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 18052,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20751,
+                    "relation_name": "cases_client_id_index",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 18052,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20719,
+                    "relation_name": "cases",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 18052,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20754,
+                    "relation_name": "cases_category_index",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 18052,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 21146,
+                    "relation_name": "cases_public_ref_unique",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 18052,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": 20739,
+                    "relation_name": "cases_pkey",
+                    "relation_schema": "public",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 18052,
+                    "locktype": "virtualxid",
+                    "mode": "ExclusiveLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation_oid": null,
+                    "relation_name": null,
+                    "relation_schema": null,
+                    "page": null,
+                    "tuple": null
+                }
+            ],
+            "lock_target": "20719:0:5",
+            "blocker_chains": {
+                "a": [
+                    3644,
+                    2872
+                ],
+                "b": [
+                    18052,
+                    3644,
+                    2872
+                ]
+            },
+            "elapsed_ms": 139,
+            "missing": [],
+            "coordinator_pid": 2872
+        }
+    },
+    "manifest": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-060455-9e12711d\\manifest.json"
+}

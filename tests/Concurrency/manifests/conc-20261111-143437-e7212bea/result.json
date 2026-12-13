@@ -1,0 +1,325 @@
+{
+    "run_id": "conc-20261111-143437-e7212bea",
+    "scenario": "accept_race",
+    "order": "ab",
+    "generated_at": "2026-11-11T14:35:15+00:00",
+    "verdict": {
+        "status": "INCONCLUSIVE",
+        "checks": [
+            {
+                "name": "kedua worker terdeteksi menunggu row lock secara bersamaan",
+                "ok": false,
+                "actual": {
+                    "overlap": {
+                        "conclusive": false,
+                        "evidence": {
+                            "a": {
+                                "role": "a",
+                                "pid": 20736,
+                                "db_pid": 20736,
+                                "application_name": "rci_conc_conc_20261111_143437_e7212bea_worker_a",
+                                "state": "active",
+                                "wait_event_type": "Lock",
+                                "wait_event": "transactionid",
+                                "blockers": [
+                                    17344
+                                ],
+                                "coordinator_pid": 17344,
+                                "lock_classification": "other_lock",
+                                "query": "select * from \"users\" where \"users\".\"id\" = $1 limit 1",
+                                "first_seen_at": 1794407684.979143
+                            }
+                        },
+                        "elapsed_ms": 30031,
+                        "missing": [
+                            "b"
+                        ],
+                        "coordinator_pid": 17344
+                    },
+                    "activity": {
+                        "final_gate": [
+                            {
+                                "pid": 17344,
+                                "application_name": "rci_conc_conc_20261111_143437_e7212bea_gate",
+                                "usename": "rci_staging_user",
+                                "state": "active",
+                                "wait_event_type": null,
+                                "wait_event": null,
+                                "query": "select pid,\n                    application_name,\n                    state,\n                    wait_event_type,\n                    wait_event,\n                    query,\n                    extract(epoch from (now() - query_start)) as wait_seconds,\n                    pg_blocking_pids(pid) as blockers\n             from pg_stat_activity\n             where datname = current_database()\n               and pid <> pg_backend_pid()\n               and (application_name in ($1) or pid in ($2))\n             order by pid",
+                                "blockers": "{}"
+                            },
+                            {
+                                "pid": 20736,
+                                "application_name": "rci_conc_conc_20261111_143437_e7212bea_worker_a",
+                                "usename": "rci_staging_user",
+                                "state": "active",
+                                "wait_event_type": "Lock",
+                                "wait_event": "transactionid",
+                                "query": "select * from \"users\" where \"users\".\"id\" = $1 limit 1",
+                                "blockers": "{17344}"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "overlap": {
+        "conclusive": false,
+        "evidence": {
+            "a": {
+                "role": "a",
+                "pid": 20736,
+                "db_pid": 20736,
+                "application_name": "rci_conc_conc_20261111_143437_e7212bea_worker_a",
+                "state": "active",
+                "wait_event_type": "Lock",
+                "wait_event": "transactionid",
+                "blockers": [
+                    17344
+                ],
+                "coordinator_pid": 17344,
+                "lock_classification": "other_lock",
+                "query": "select * from \"users\" where \"users\".\"id\" = $1 limit 1",
+                "first_seen_at": 1794407684.979143
+            }
+        },
+        "elapsed_ms": 30031,
+        "missing": [
+            "b"
+        ],
+        "coordinator_pid": 17344
+    },
+    "wait_seconds": [],
+    "workers": {
+        "a": {
+            "plan": {
+                "action": "accept",
+                "actor": "paralegal_a"
+            },
+            "actor_id": 5,
+            "ready": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261111-143437-e7212bea\\worker-a.ready.json",
+            "result_file": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261111-143437-e7212bea\\worker-a.result.json",
+            "stdout": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261111-143437-e7212bea\\worker-a.stdout.log",
+            "stderr": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261111-143437-e7212bea\\worker-a.stderr.log",
+            "phase_file": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261111-143437-e7212bea\\worker-a.phase.log",
+            "application_name": "rci_conc_conc_20261111_143437_e7212bea_worker_a",
+            "ready_data": {
+                "pid": 11500,
+                "db_pid": 20736,
+                "application_name": "rci_conc_conc_20261111_143437_e7212bea_worker_a",
+                "ready_at": 1794407681.334861
+            },
+            "result": null,
+            "phase_log": [
+                "{\"at\":\"2026-11-11T14:34:40+00:00\",\"phase\":\"bootstrap\",\"context\":[]}",
+                "{\"at\":\"2026-11-11T14:34:40+00:00\",\"phase\":\"guard\",\"context\":[]}",
+                "{\"at\":\"2026-11-11T14:34:41+00:00\",\"phase\":\"database_connection\",\"context\":[]}",
+                "{\"at\":\"2026-11-11T14:34:41+00:00\",\"phase\":\"application_name_set\",\"context\":{\"application_name\":\"rci_conc_conc_20261111_143437_e7212bea_worker_a\",\"db_pid\":20736}}",
+                "{\"at\":\"2026-11-11T14:34:41+00:00\",\"phase\":\"ready\",\"context\":{\"ready_at\":1794407681.335544}}",
+                "{\"at\":\"2026-11-11T14:34:41+00:00\",\"phase\":\"advisory_wait\",\"context\":{\"gate_key\":4169567474}}",
+                "{\"at\":\"2026-11-11T14:34:41+00:00\",\"phase\":\"advisory_acquired\",\"context\":{\"gate_key\":4169567474}}",
+                "{\"at\":\"2026-11-11T14:34:42+00:00\",\"phase\":\"request_start\",\"context\":{\"action\":\"accept\",\"uri\":\"/api/v1/paralegal/consultations/queue/7ae99704-14af-4077-bcaf-2c117e15ed97/accept\"}}"
+            ]
+        },
+        "b": {
+            "plan": {
+                "action": "accept",
+                "actor": "paralegal_b"
+            },
+            "actor_id": 6,
+            "ready": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261111-143437-e7212bea\\worker-b.ready.json",
+            "result_file": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261111-143437-e7212bea\\worker-b.result.json",
+            "stdout": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261111-143437-e7212bea\\worker-b.stdout.log",
+            "stderr": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261111-143437-e7212bea\\worker-b.stderr.log",
+            "phase_file": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261111-143437-e7212bea\\worker-b.phase.log",
+            "application_name": "rci_conc_conc_20261111_143437_e7212bea_worker_b",
+            "ready_data": {
+                "pid": 6228,
+                "db_pid": 13592,
+                "application_name": "rci_conc_conc_20261111_143437_e7212bea_worker_b",
+                "ready_at": 1794407684.945711
+            },
+            "result": null,
+            "phase_log": [
+                "{\"at\":\"2026-11-11T14:34:44+00:00\",\"phase\":\"bootstrap\",\"context\":[]}",
+                "{\"at\":\"2026-11-11T14:34:44+00:00\",\"phase\":\"guard\",\"context\":[]}",
+                "{\"at\":\"2026-11-11T14:34:44+00:00\",\"phase\":\"database_connection\",\"context\":[]}",
+                "{\"at\":\"2026-11-11T14:34:44+00:00\",\"phase\":\"application_name_set\",\"context\":{\"application_name\":\"rci_conc_conc_20261111_143437_e7212bea_worker_b\",\"db_pid\":13592}}",
+                "{\"at\":\"2026-11-11T14:34:44+00:00\",\"phase\":\"ready\",\"context\":{\"ready_at\":1794407684.946221}}",
+                "{\"at\":\"2026-11-11T14:34:44+00:00\",\"phase\":\"advisory_wait\",\"context\":{\"gate_key\":1636818248}}",
+                "{\"at\":\"2026-11-11T14:34:44+00:00\",\"phase\":\"advisory_acquired\",\"context\":{\"gate_key\":1636818248}}",
+                "{\"at\":\"2026-11-11T14:34:45+00:00\",\"phase\":\"request_start\",\"context\":{\"action\":\"accept\",\"uri\":\"/api/v1/paralegal/consultations/queue/7ae99704-14af-4077-bcaf-2c117e15ed97/accept\"}}"
+            ]
+        }
+    },
+    "snapshot": null,
+    "cleanup": {
+        "ok": true,
+        "tables": {
+            "compliance_flags": {
+                "expected": 0,
+                "deleted": 0,
+                "remaining": 0
+            },
+            "audit_events": {
+                "expected": 0,
+                "deleted": 0,
+                "remaining": 0
+            },
+            "chat_messages": {
+                "expected": 0,
+                "deleted": 0,
+                "remaining": 0
+            },
+            "consultation_honoraria": {
+                "expected": 0,
+                "deleted": 0,
+                "remaining": 0
+            },
+            "consultation_assignments": {
+                "expected": 0,
+                "deleted": 0,
+                "remaining": 0
+            },
+            "cases": {
+                "expected": 1,
+                "deleted": 1,
+                "remaining": 0
+            },
+            "subscriptions": {
+                "expected": 1,
+                "deleted": 1,
+                "remaining": 0
+            },
+            "expert_profiles": {
+                "expected": 2,
+                "deleted": 2,
+                "remaining": 0
+            },
+            "personal_access_tokens": {
+                "expected": 0,
+                "deleted": 0,
+                "remaining": 0
+            },
+            "users": {
+                "expected": 3,
+                "deleted": 3,
+                "remaining": 0
+            }
+        },
+        "remaining": [],
+        "delete_failures": []
+    },
+    "fatal": null,
+    "exception": null,
+    "diagnostic": {
+        "conclusive": false,
+        "evidence": {
+            "a": {
+                "role": "a",
+                "pid": 20736,
+                "db_pid": 20736,
+                "application_name": "rci_conc_conc_20261111_143437_e7212bea_worker_a",
+                "state": "active",
+                "wait_event_type": "Lock",
+                "wait_event": "transactionid",
+                "blockers": [
+                    17344
+                ],
+                "coordinator_pid": 17344,
+                "lock_classification": "other_lock",
+                "query": "select * from \"users\" where \"users\".\"id\" = $1 limit 1",
+                "first_seen_at": 1794407684.979143
+            }
+        },
+        "elapsed_ms": 30031,
+        "missing": [
+            "b"
+        ],
+        "coordinator_pid": 17344
+    },
+    "activity": {
+        "final_gate": [
+            {
+                "pid": 17344,
+                "application_name": "rci_conc_conc_20261111_143437_e7212bea_gate",
+                "usename": "rci_staging_user",
+                "state": "active",
+                "wait_event_type": null,
+                "wait_event": null,
+                "query": "select pid,\n                    application_name,\n                    state,\n                    wait_event_type,\n                    wait_event,\n                    query,\n                    extract(epoch from (now() - query_start)) as wait_seconds,\n                    pg_blocking_pids(pid) as blockers\n             from pg_stat_activity\n             where datname = current_database()\n               and pid <> pg_backend_pid()\n               and (application_name in ($1) or pid in ($2))\n             order by pid",
+                "blockers": "{}"
+            },
+            {
+                "pid": 20736,
+                "application_name": "rci_conc_conc_20261111_143437_e7212bea_worker_a",
+                "usename": "rci_staging_user",
+                "state": "active",
+                "wait_event_type": "Lock",
+                "wait_event": "transactionid",
+                "query": "select * from \"users\" where \"users\".\"id\" = $1 limit 1",
+                "blockers": "{17344}"
+            }
+        ]
+    },
+    "diagnostics": {
+        "ready": {
+            "a": true,
+            "b": true
+        },
+        "first_wait": {
+            "a": {
+                "conclusive": true,
+                "evidence": {
+                    "a": {
+                        "role": "a",
+                        "pid": 20736,
+                        "db_pid": 20736,
+                        "application_name": "rci_conc_conc_20261111_143437_e7212bea_worker_a",
+                        "state": "active",
+                        "wait_event_type": "Lock",
+                        "wait_event": "transactionid",
+                        "blockers": [
+                            17344
+                        ],
+                        "coordinator_pid": 17344,
+                        "lock_classification": "other_lock",
+                        "query": "select * from \"users\" where \"users\".\"id\" = $1 limit 1",
+                        "first_seen_at": 1794407684.351068
+                    }
+                },
+                "elapsed_ms": 3007,
+                "missing": [],
+                "coordinator_pid": 17344
+            }
+        },
+        "final_wait": {
+            "conclusive": false,
+            "evidence": {
+                "a": {
+                    "role": "a",
+                    "pid": 20736,
+                    "db_pid": 20736,
+                    "application_name": "rci_conc_conc_20261111_143437_e7212bea_worker_a",
+                    "state": "active",
+                    "wait_event_type": "Lock",
+                    "wait_event": "transactionid",
+                    "blockers": [
+                        17344
+                    ],
+                    "coordinator_pid": 17344,
+                    "lock_classification": "other_lock",
+                    "query": "select * from \"users\" where \"users\".\"id\" = $1 limit 1",
+                    "first_seen_at": 1794407684.979143
+                }
+            },
+            "elapsed_ms": 30031,
+            "missing": [
+                "b"
+            ],
+            "coordinator_pid": 17344
+        }
+    },
+    "manifest": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261111-143437-e7212bea\\manifest.json"
+}

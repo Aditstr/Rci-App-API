@@ -15,9 +15,16 @@ use RuntimeException;
 class EscrowService
 {
     /**
-     * Platform fee percentage (10%).
+     * RCI commission on paralegal service only. Lawyer fees carry no
+     * percentage cut until a separate business decision is made.
      */
-    private const PLATFORM_FEE_PERCENT = 20;
+    private const PARALEGAL_COMMISSION_PERCENT = 20;
+
+    public const PURPOSE_PARALEGAL_SERVICE = 'paralegal_service';
+
+    public const PURPOSE_LAWYER_FEE = 'lawyer_fee';
+
+    public const PURPOSE_LEGACY_SUBMISSION_FEE = 'legacy_submission_fee';
 
     public function __construct(
         protected XenditService $xenditService,
@@ -148,20 +155,31 @@ class EscrowService
      *
      * Flow:
      *  1. Validate amount > 0.
-     *  2. Resolve the client's wallet (lock for update).
+     *  2. Resolve the payer's wallet (lock for update).
      *  3. Check sufficient balance → throw if not enough.
      *  4. Debit the amount from the wallet.
-     *  5. Record an `escrow_hold` transaction with status `pending`.
-     *  6. Update the case status to `active`.
+     *  5. Record an `escrow_hold` transaction with status `pending`, the
+     *     payment purpose, and the beneficiary who is owed the money.
      *
-     * @param  LegalCase  $case    The case being funded
-     * @param  float      $amount  Amount to lock in escrow (IDR)
-     * @return WalletTransaction   The escrow_hold transaction record
+     * The case status is left to the caller: a hold is a funds operation, not
+     * a lifecycle transition.
+     *
+     * @param  LegalCase  $case         The case being funded
+     * @param  float      $amount       Amount to lock in escrow (IDR)
+     * @param  User|null  $payer        Who pays; defaults to the case client
+     * @param  string     $purpose      Which obligation this hold covers
+     * @param  User|null  $beneficiary  Who is owed; defaults to the case expert
+     * @return WalletTransaction        The escrow_hold transaction record
      *
      * @throws RuntimeException if balance insufficient or amount invalid
      */
-    public function lockFundsForCase(LegalCase $case, float $amount, ?User $payer = null): WalletTransaction
-    {
+    public function lockFundsForCase(
+        LegalCase $case,
+        float $amount,
+        ?User $payer = null,
+        string $purpose = self::PURPOSE_PARALEGAL_SERVICE,
+        ?User $beneficiary = null,
+    ): WalletTransaction {
         if ($amount <= 0) {
             throw new RuntimeException('Jumlah escrow harus lebih dari 0.');
         }
@@ -179,7 +197,7 @@ class EscrowService
             throw new RuntimeException('Kasus ini belum memiliki pembayar (client/agen) yang valid.');
         }
 
-        return DB::transaction(function () use ($actualPayer, $case, $amountStr, $payer) {
+        return DB::transaction(function () use ($actualPayer, $case, $amountStr, $payer, $purpose, $beneficiary) {
 
             // Lock the payer's wallet
             $wallet = Wallet::where('user_id', $actualPayer->id)
@@ -205,20 +223,19 @@ class EscrowService
 
             $payerLabel = $payer ? "COD Agen: {$payer->name}" : "Client";
 
-            // Record escrow_hold transaction (pending until case completed)
+            // Record escrow_hold transaction (pending until the case settles)
             $transaction = WalletTransaction::create([
                 'wallet_id'      => $wallet->id,
                 'amount'         => $amountStr,
                 'type'           => 'escrow_hold',
+                'purpose'        => $purpose,
+                'beneficiary_id' => $beneficiary?->id ?? $case->expert_id,
                 'reference_id'   => $case->id,
                 'reference_type' => LegalCase::class,
                 'status'         => 'pending',
                 'description'    => "Escrow hold ({$payerLabel}) untuk kasus #{$case->case_number} sebesar Rp "
                                   . number_format((float) $amountStr, 0, ',', '.'),
             ]);
-
-            // Activate the case
-            $case->update(['status' => 'active']);
 
             return $transaction;
         });
@@ -229,92 +246,160 @@ class EscrowService
     // ──────────────────────────────────────────────────────────────
 
     /**
-     * Release escrowed funds for a completed case.
+     * Release every pending escrow hold for a completed case.
      *
-     * Flow:
-     *  1. Validate case status is 'completed'.
-     *  2. Find the pending `escrow_hold` transaction for this case.
-     *  3. Calculate split: 80% expert payout, 20% platform fee.
-     *  4. Credit 80% to the expert's wallet → record `payment_release`.
-     *  5. Credit 20% to the admin's wallet → record `admin_fee`.
-     *  6. Mark original escrow_hold as `success`.
+     * Each hold is settled by its own purpose:
+     *  - paralegal_service → 80% to the beneficiary, 20% RCI commission
+     *  - lawyer_fee        → 100% to the beneficiary, no percentage cut
+     *  - legacy holds      → returned to the payer (never a service fee)
      *
-     * Uses DB::transaction + lockForUpdate for data integrity.
+     * The case row is locked first so two confirmations cannot release the
+     * same holds twice.
      *
      * @throws RuntimeException if validation fails
      */
     public function releaseFunds(LegalCase $case): void
     {
-        // 1. Validate case status
-        if ($case->status !== 'completed') {
-            throw new RuntimeException(
-                "Dana hanya bisa dicairkan untuk kasus berstatus 'completed'. Status saat ini: {$case->status}"
-            );
-        }
+        DB::transaction(function () use ($case) {
+            $lockedCase = LegalCase::whereKey($case->getKey())->lockForUpdate()->firstOrFail();
 
-        // Resolve expert — eager load to avoid N+1 lazy loading
-        if (! $case->relationLoaded('expert')) {
-            $case->load('expert');
-        }
-        $expert = $case->expert;
+            if ($lockedCase->status !== 'completed') {
+                throw new RuntimeException(
+                    "Dana hanya bisa dicairkan untuk kasus berstatus 'completed'. Status saat ini: {$lockedCase->status}"
+                );
+            }
 
-        if (! $expert) {
-            throw new RuntimeException('Kasus ini belum memiliki mitra (expert) yang ditugaskan.');
-        }
-
-        $adminUser = User::where('role', 'admin')->firstOrFail();
-
-        DB::transaction(function () use ($expert, $adminUser, $case) {
-
-            // 2. Find & LOCK the pending escrow_hold transaction (prevents double release)
-            $escrowTransaction = WalletTransaction::where('type', 'escrow_hold')
+            $holds = WalletTransaction::where('type', 'escrow_hold')
                 ->where('status', 'pending')
                 ->where('reference_type', LegalCase::class)
-                ->where('reference_id', $case->id)
+                ->where('reference_id', $lockedCase->id)
+                ->orderBy('id')
                 ->lockForUpdate()
-                ->firstOrFail();
+                ->get();
 
-            $totalAmount = $escrowTransaction->amount;
+            if ($holds->isEmpty()) {
+                // Nothing was ever locked (free case), so there is nothing to
+                // disburse; completion is still valid.
+                return;
+            }
 
-            // 3. Calculate fee split
-            $adminFee    = bcdiv(bcmul($totalAmount, (string) self::PLATFORM_FEE_PERCENT, 2), '100', 2);
-            $mitraPayout = bcsub($totalAmount, $adminFee, 2);
+            $platformWallet = null;
 
-            // Lock both wallets to prevent race conditions
-            $expertWallet = Wallet::where('user_id', $expert->id)->lockForUpdate()->firstOrFail();
-            $adminWallet  = Wallet::where('user_id', $adminUser->id)->lockForUpdate()->firstOrFail();
+            foreach ($holds as $hold) {
+                if ($hold->purpose === null || $hold->purpose === self::PURPOSE_LEGACY_SUBMISSION_FEE) {
+                    $this->refundHold(
+                        $hold,
+                        "Pengembalian biaya pengajuan lama untuk kasus #{$lockedCase->case_number} sebesar Rp "
+                        . number_format((float) $hold->amount, 0, ',', '.'),
+                    );
 
-            // 4. Credit 80% to expert/mitra wallet
-            $expertWallet->credit($mitraPayout);
+                    continue;
+                }
 
-            WalletTransaction::create([
-                'wallet_id'      => $expertWallet->id,
-                'amount'         => $mitraPayout,
-                'type'           => 'payment_release',
-                'reference_id'   => $case->id,
-                'reference_type' => LegalCase::class,
-                'status'         => 'success',
-                'description'    => "Pencairan dana kasus #{$case->case_number} — 80% (Rp "
-                                  . number_format((float) $mitraPayout, 0, ',', '.') . ")",
-            ]);
+                $beneficiary = $hold->beneficiary_id
+                    ? User::find($hold->beneficiary_id)
+                    : $lockedCase->expert;
 
-            // 5. Credit 20% to admin/platform wallet (RCI Revenue)
-            $adminWallet->credit($adminFee);
+                if (! $beneficiary) {
+                    throw new RuntimeException(
+                        "Penerima dana escrow untuk kasus #{$lockedCase->case_number} tidak ditemukan."
+                    );
+                }
 
-            WalletTransaction::create([
-                'wallet_id'      => $adminWallet->id,
-                'amount'         => $adminFee,
-                'type'           => 'admin_fee',
-                'reference_id'   => $case->id,
-                'reference_type' => LegalCase::class,
-                'status'         => 'success',
-                'description'    => "Platform fee kasus #{$case->case_number} — 20% (Rp "
-                                  . number_format((float) $adminFee, 0, ',', '.') . ")",
-            ]);
+                $total = (string) $hold->amount;
+                $commission = $hold->purpose === self::PURPOSE_PARALEGAL_SERVICE
+                    ? bcdiv(bcmul($total, (string) self::PARALEGAL_COMMISSION_PERCENT, 2), '100', 2)
+                    : '0.00';
+                $payout = bcsub($total, $commission, 2);
 
-            // 6. Mark original escrow_hold as completed
-            $escrowTransaction->update(['status' => 'success']);
+                $beneficiaryWallet = $this->lockWallet($beneficiary);
+                $beneficiaryWallet->credit($payout);
+
+                WalletTransaction::create([
+                    'wallet_id'      => $beneficiaryWallet->id,
+                    'amount'         => $payout,
+                    'type'           => 'payment_release',
+                    'purpose'        => $hold->purpose,
+                    'beneficiary_id' => $beneficiary->id,
+                    'reference_id'   => $lockedCase->id,
+                    'reference_type' => LegalCase::class,
+                    'status'         => 'success',
+                    'description'    => "Pencairan {$hold->purpose} kasus #{$lockedCase->case_number} (Rp "
+                                      . number_format((float) $payout, 0, ',', '.') . ")",
+                ]);
+
+                if (bccomp($commission, '0.00', 2) > 0) {
+                    $platformWallet ??= $this->platformWallet();
+                    $platformWallet->credit($commission);
+
+                    WalletTransaction::create([
+                        'wallet_id'      => $platformWallet->id,
+                        'amount'         => $commission,
+                        'type'           => 'admin_fee',
+                        'purpose'        => $hold->purpose,
+                        'reference_id'   => $lockedCase->id,
+                        'reference_type' => LegalCase::class,
+                        'status'         => 'success',
+                        'description'    => "Komisi RCI 20% atas jasa paralegal kasus #{$lockedCase->case_number} (Rp "
+                                          . number_format((float) $commission, 0, ',', '.') . ")",
+                    ]);
+                }
+
+                $hold->update(['status' => 'success']);
+            }
         });
+    }
+
+    /**
+     * Return a pending hold to the wallet it came from.
+     */
+    private function refundHold(WalletTransaction $hold, string $description): void
+    {
+        $wallet = $this->lockWalletById($hold->wallet_id);
+        $wallet->credit($hold->amount);
+
+        WalletTransaction::create([
+            'wallet_id'      => $wallet->id,
+            'amount'         => $hold->amount,
+            'type'           => 'refund',
+            'purpose'        => $hold->purpose,
+            'reference_id'   => $hold->reference_id,
+            'reference_type' => $hold->reference_type,
+            'status'         => 'success',
+            'description'    => $description,
+        ]);
+
+        // shortcut: refunded holds reuse 'failed' because the status enum has no 'refunded'; add one when reporting must separate them.
+        $hold->update(['status' => 'failed']);
+    }
+
+    private function lockWallet(User $user): Wallet
+    {
+        Wallet::firstOrCreate(['user_id' => $user->id], ['balance' => '0.00']);
+
+        return $this->lockWalletById(
+            Wallet::where('user_id', $user->id)->value('id')
+        );
+    }
+
+    private function lockWalletById(int $walletId): Wallet
+    {
+        return Wallet::where('id', $walletId)->lockForUpdate()->firstOrFail();
+    }
+
+    /**
+     * Platform revenue wallet: the first admin account. Resolved lazily so a
+     * lawyer-only release never depends on an admin wallet existing.
+     */
+    private function platformWallet(): Wallet
+    {
+        $admin = User::where('role', 'admin')->orderBy('id')->first();
+
+        if (! $admin) {
+            throw new RuntimeException('Akun admin penerima pendapatan platform belum tersedia.');
+        }
+
+        return $this->lockWallet($admin);
     }
 
     // ──────────────────────────────────────────────────────────────
@@ -331,39 +416,21 @@ class EscrowService
     public function refundEscrow(LegalCase $case): void
     {
         DB::transaction(function () use ($case) {
-            // Find and lock the pending escrow_hold transaction
-            $escrowTransaction = WalletTransaction::where('type', 'escrow_hold')
+            $holds = WalletTransaction::where('type', 'escrow_hold')
                 ->where('status', 'pending')
                 ->where('reference_type', LegalCase::class)
                 ->where('reference_id', $case->id)
+                ->orderBy('id')
                 ->lockForUpdate()
-                ->first();
+                ->get();
 
-            // If no pending transaction is found, just return (maybe already released/refunded)
-            if (! $escrowTransaction) {
-                return;
+            foreach ($holds as $hold) {
+                $this->refundHold(
+                    $hold,
+                    "Refund jaminan (kasus dibatalkan) untuk kasus #{$case->case_number} sebesar Rp "
+                    . number_format((float) $hold->amount, 0, ',', '.'),
+                );
             }
-
-            // Lock the original payer's wallet
-            $wallet = Wallet::where('id', $escrowTransaction->wallet_id)->lockForUpdate()->firstOrFail();
-
-            // Credit the amount back to the wallet
-            $wallet->credit($escrowTransaction->amount);
-
-            // Record the refund transaction
-            WalletTransaction::create([
-                'wallet_id'      => $wallet->id,
-                'amount'         => $escrowTransaction->amount,
-                'type'           => 'refund',
-                'reference_id'   => $case->id,
-                'reference_type' => LegalCase::class,
-                'status'         => 'success',
-                'description'    => "Refund jaminan (kasus dibatalkan) untuk kasus #{$case->case_number} sebesar Rp "
-                                  . number_format((float) $escrowTransaction->amount, 0, ',', '.'),
-            ]);
-
-            // Mark the original escrow_hold as failed/cancelled
-            $escrowTransaction->update(['status' => 'failed']);
         });
     }
 }

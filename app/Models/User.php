@@ -57,6 +57,7 @@ class User extends Authenticatable implements MustVerifyEmail, FilamentUser
             'password' => 'hashed',
             'is_verified' => 'boolean',
             'is_active' => 'boolean',
+            'is_shadow' => 'boolean',
         ];
     }
 
@@ -131,6 +132,52 @@ class User extends Authenticatable implements MustVerifyEmail, FilamentUser
     public function uploadedDocuments(): HasMany
     {
         return $this->hasMany(CaseDocument::class, 'uploaded_by');
+    }
+
+    /**
+     * Consultation assignments held by this user as a paralegal.
+     */
+    public function consultationAssignments(): HasMany
+    {
+        return $this->hasMany(ConsultationAssignment::class, 'paralegal_id');
+    }
+
+    public function consultationHonoraria(): HasMany
+    {
+        return $this->hasMany(ConsultationHonorarium::class, 'paralegal_id');
+    }
+
+    public function honorariumInvoices(): HasMany
+    {
+        return $this->hasMany(HonorariumInvoice::class, 'paralegal_id');
+    }
+
+    /**
+     * Service engagements quoted by this user as a professional.
+     */
+    public function serviceEngagements(): HasMany
+    {
+        return $this->hasMany(ServiceEngagement::class, 'professional_id');
+    }
+
+    public function commissionItems(): HasMany
+    {
+        return $this->hasMany(CommissionItem::class, 'paralegal_id');
+    }
+
+    public function commissionInvoices(): HasMany
+    {
+        return $this->hasMany(CommissionInvoice::class, 'paralegal_id');
+    }
+
+    public function escrowReconciliationItems(): HasMany
+    {
+        return $this->hasMany(EscrowReconciliationItem::class, 'beneficiary_id');
+    }
+
+    public function auditEvents(): HasMany
+    {
+        return $this->hasMany(AuditEvent::class, 'actor_id');
     }
 
     // ──────────────────────────────────────────────

@@ -30,6 +30,17 @@ class ExpertProfile extends Model
         'verification_status',
         'rejection_reason',
         'verified_at',
+        // Direct payment destination
+        'bank_name',
+        'bank_account_number',
+        'bank_account_holder',
+    ];
+
+    /**
+     * Bank account numbers are never serialized to clients or the public API.
+     */
+    protected $hidden = [
+        'bank_account_number',
     ];
 
     protected function casts(): array

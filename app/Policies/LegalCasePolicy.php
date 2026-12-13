@@ -6,6 +6,7 @@ namespace App\Policies;
 
 use App\Models\LegalCase;
 use App\Models\User;
+use Illuminate\Support\Facades\Log;
 
 class LegalCasePolicy
 {
@@ -42,11 +43,60 @@ class LegalCasePolicy
     }
 
     /**
-     * Determine whether the user can access the case chat room.
+     * Determine whether the user can read the case chat room.
      */
     public function message(User $user, LegalCase $case): bool
     {
-        return $user->id === $case->client_id || $user->id === $case->expert_id;
+        if ($case->consultation_status === null) {
+            return $user->id === $case->client_id || $user->id === $case->expert_id;
+        }
+
+        if ($user->id === $case->client_id) {
+            return true;
+        }
+
+        if ($user->role !== 'paralegal') {
+            return false;
+        }
+
+        return match ($case->consultation_status) {
+            LegalCase::CONSULTATION_ASSIGNED,
+            LegalCase::CONSULTATION_IN_PROGRESS => $this->hasConsultationAssignment($user, $case, 'active'),
+            LegalCase::CONSULTATION_COMPLETED => $this->hasConsultationAssignment($user, $case, 'completed'),
+            default => false,
+        };
+    }
+
+    /**
+     * Determine whether the user can send messages to the case chat room.
+     */
+    public function sendMessage(User $user, LegalCase $case): bool
+    {
+        if ($case->consultation_status === null) {
+            return $user->id === $case->client_id || $user->id === $case->expert_id;
+        }
+
+        if (! in_array($case->consultation_status, [
+            LegalCase::CONSULTATION_ASSIGNED,
+            LegalCase::CONSULTATION_IN_PROGRESS,
+        ], true)) {
+            return false;
+        }
+
+        if ($user->id === $case->client_id) {
+            return true;
+        }
+
+        return $user->role === 'paralegal'
+            && $this->hasConsultationAssignment($user, $case, 'active');
+    }
+
+    /**
+     * Reading history never grants the right to mark it as read.
+     */
+    public function markAsRead(User $user, LegalCase $case): bool
+    {
+        return $this->sendMessage($user, $case);
     }
 
     /**
@@ -54,7 +104,20 @@ class LegalCasePolicy
      */
     public function uploadDocument(User $user, LegalCase $case): bool
     {
+        // Document review is the paid R3 service, never part of a consultation.
+        if ($case->consultation_status !== null) {
+            return false;
+        }
+
         return $user->id === $case->client_id || $user->id === $case->expert_id;
+    }
+
+    private function hasConsultationAssignment(User $user, LegalCase $case, string $status): bool
+    {
+        return $case->consultationAssignments()
+            ->where('paralegal_id', $user->id)
+            ->where('status', $status)
+            ->exists();
     }
 
     /**
@@ -62,7 +125,7 @@ class LegalCasePolicy
      */
     public function escalate(User $user, LegalCase $case): bool
     {
-        return $user->id === $case->expert_id && $user->role === 'paralegal' && !in_array($case->status, ['completed', 'cancelled']);
+        return $user->id === $case->expert_id && $user->role === 'paralegal' && ! in_array($case->status, ['completed', 'cancelled']);
     }
 
     // ──────────────────────────────────────────────
@@ -82,12 +145,13 @@ class LegalCasePolicy
      */
     public function confirmCompletion(User $user, LegalCase $case): bool
     {
-        \Illuminate\Support\Facades\Log::info('confirmCompletion policy check:', [
+        Log::info('confirmCompletion policy check:', [
             'user_id' => $user->id,
             'case_client_id' => $case->client_id,
             'status' => $case->status,
-            'isAwaiting' => $case->isAwaitingConfirmation()
+            'isAwaiting' => $case->isAwaitingConfirmation(),
         ]);
+
         return $user->id === $case->client_id && $case->isAwaitingConfirmation();
     }
 

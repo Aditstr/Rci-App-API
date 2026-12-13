@@ -1,0 +1,21 @@
+{
+    "run_id": "conc-20261213-060455-9e12711d",
+    "role": "b",
+    "action": "accept",
+    "actor_id": 15,
+    "case_id": 5,
+    "public_ref": "cb1e12e9-ef54-454b-a3b3-0aed4c89c4b3",
+    "application_name": "rci_conc_conc_20261213_060455_9e12711d_worker_b",
+    "db_pid": 18052,
+    "http": {
+        "status": 409,
+        "body": {
+            "success": false,
+            "code": "ASSIGNMENT_CONFLICT",
+            "message": "Konsultasi sudah diterima paralegal lain atau statusnya tidak lagi tersedia.",
+            "data": null
+        }
+    },
+    "duration_ms": 1211,
+    "error": null
+}
