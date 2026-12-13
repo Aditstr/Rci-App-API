@@ -224,6 +224,10 @@ class CaseCompletionController extends Controller
                     'status'              => 'cancelled',
                     'cancellation_reason' => $request->input('cancellation_reason', 'Dibatalkan oleh klien.'),
                 ]);
+
+                LegalCase::whereKey($locked->id)->update([
+                    'is_marketplace' => \Illuminate\Support\Facades\DB::raw('false'),
+                ]);
             });
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error(

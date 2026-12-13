@@ -29,6 +29,14 @@ class LegalCase extends Model
 
     public const CONSULTATION_CANCELLED = 'cancelled';
 
+    public const EXPERT_EDITABLE_STATUSES = [
+        'assigned',
+        'active',
+        'in_progress',
+        'reviewing',
+        'on_hold',
+    ];
+
     protected $fillable = [
         'case_number',
         'client_id',
@@ -254,5 +262,15 @@ class LegalCase extends Model
     public function canBeDisputed(): bool
     {
         return $this->status === 'awaiting_confirmation';
+    }
+
+    public function canExpertUpdateStatus(): bool
+    {
+        return in_array($this->status, self::EXPERT_EDITABLE_STATUSES, true);
+    }
+
+    public function canBeEscalated(): bool
+    {
+        return in_array($this->status, self::EXPERT_EDITABLE_STATUSES, true);
     }
 }

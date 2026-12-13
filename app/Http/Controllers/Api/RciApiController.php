@@ -13,8 +13,10 @@ use App\Services\EscrowService;
 use App\Services\MembershipConfig;
 use App\Services\SubscriptionService;
 use App\Support\ConsultationConsent;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -287,36 +289,54 @@ class RciApiController extends Controller
     public function startCase(Request $request): JsonResponse
     {
         $request->validate([
-            'case_id' => 'required|integer|exists:legal_cases,id',
+            'case_id' => 'required|integer|exists:cases,id',
             'amount'  => 'required|numeric|min:1|max:100000000',
         ]);
 
         try {
-            $case = LegalCase::findOrFail($request->case_id);
+            $transaction = DB::transaction(function () use ($request) {
+                $case = LegalCase::whereKey($request->integer('case_id'))
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            // Security: Ensure the authenticated user is the owner of this case
-            Gate::authorize('view', $case);
+                Gate::authorize('view', $case);
 
-            $case->load('expert');
+                if ($case->consultation_status !== null) {
+                    throw new RuntimeException('Escrow tidak berlaku untuk konsultasi membership.');
+                }
 
-            $transaction = $this->escrowService->lockFundsForCase(
-                $case,
-                (float) $request->amount,
-                null,
-                $case->expert?->role === 'lawyer'
-                    ? EscrowService::PURPOSE_LAWYER_FEE
-                    : EscrowService::PURPOSE_PARALEGAL_SERVICE,
-                $case->expert,
-            );
+                if (! in_array($case->status, ['submitted', 'pending', 'assigned', 'escalated'], true)) {
+                    throw new RuntimeException("Dana escrow tidak dapat dikunci untuk kasus berstatus '{$case->status}'.");
+                }
 
-            // The hold no longer changes case status, so the caller does.
-            $case->update(['status' => 'active']);
+                $case->load('expert');
+
+                if (! $case->expert) {
+                    throw new RuntimeException('Kasus belum memiliki pakar hukum yang ditugaskan.');
+                }
+
+                $transaction = $this->escrowService->lockFundsForCase(
+                    $case,
+                    (float) $request->amount,
+                    null,
+                    $case->expert->role === 'lawyer'
+                        ? EscrowService::PURPOSE_LAWYER_FEE
+                        : EscrowService::PURPOSE_PARALEGAL_SERVICE,
+                    $case->expert,
+                );
+
+                $case->update(['status' => 'active']);
+
+                return $transaction;
+            });
 
             return response()->json([
                 'success' => true,
                 'message' => 'Funds locked in escrow successfully.',
                 'data'    => new WalletTransactionResource($transaction),
             ]);
+        } catch (AuthorizationException $e) {
+            throw $e;
         } catch (RuntimeException $e) {
             return response()->json([
                 'success' => false,

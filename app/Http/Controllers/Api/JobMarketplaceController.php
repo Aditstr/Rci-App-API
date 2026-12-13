@@ -1,28 +1,30 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\LegalCaseResource;
 use App\Models\LegalCase;
+use App\Notifications\CaseStatusUpdated;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class JobMarketplaceController extends Controller
 {
-    /**
-     * Dapatkan daftar kasus yang terbuka untuk bidding/apply Paralegal.
-     * 
-     * GET /api/paralegal/marketplace
-     */
     public function index(Request $request): JsonResponse
     {
         $query = LegalCase::with(['client:id,name'])
-                          ->whereNull('expert_id')
-                          ->whereRaw('is_marketplace = true')
-                          ->orderByDesc('created_at');
+            ->whereNull('expert_id')
+            ->whereNull('consultation_status')
+            ->where('status', 'submitted')
+            ->whereRaw('is_marketplace = true')
+            ->orderByDesc('created_at');
 
-        // Optional filter: ?category=Hukum Perdata
         if ($request->has('category')) {
             $query->where('category', $request->input('category'));
         }
@@ -30,67 +32,70 @@ class JobMarketplaceController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Feed Job Marketplace Paralegal',
-            'data'    => LegalCaseResource::collection($query->paginate(15))->response()->getData(true)
+            'data' => LegalCaseResource::collection($query->paginate(15))->response()->getData(true),
         ]);
     }
 
-    /**
-     * Terapkan profil Paralegal ke sebuah kasus Terbuka
-     * 
-     * POST /api/paralegal/marketplace/{case_id}/apply
-     */
     public function apply(Request $request, $case_id): JsonResponse
     {
-        $case = LegalCase::whereRaw('is_marketplace = true')
-            ->whereNull('expert_id')
-            ->findOrFail($case_id);
-
         $user = $request->user()->load('expertProfile');
 
-        // Pemeriksaan kelayakan (Opsional): apakah paralegal terverifikasi SOP?
-        if (!$user->expertProfile || !$user->expertProfile->isApproved()) {
-             return response()->json([
-                 'success' => false,
-                 'message' => 'Anda harus lulus Ujian SOP (Terverifikasi) untuk mengambil kasus.'
-             ], 403);
+        if (! $user->expertProfile || ! $user->expertProfile->isApproved()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda harus lulus Ujian SOP (Terverifikasi) untuk mengambil kasus.',
+            ], 403);
         }
 
-        \Illuminate\Support\Facades\DB::beginTransaction();
-
         try {
+            $case = DB::transaction(function () use ($case_id, $user): ?LegalCase {
+                $locked = LegalCase::whereKey($case_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-        /**
-         * Di rilis aktual kita mungkin perlu tabel pivot (bidding/lamaran) agar ahli hukum di-review 
-         * klien terlebih dahulu, namun untuk prototipe, kita dapat meng-assign langsung Paralegal ini 
-         * ke dalam kasus jika mereka Apply.
-         */
-        // Update using query builder to bypass Eloquent boolean casting for DB::raw
-        \App\Models\LegalCase::where('id', $case->id)->update([
-            'expert_id' => $user->id,
-            'status' => 'assigned',
-            'assigned_at' => now(),
-            'is_marketplace' => \Illuminate\Support\Facades\DB::raw('false')
-        ]);
-        // Refresh the model to get the updated values
-        $case->refresh();
+                if (! $locked->is_marketplace
+                    || $locked->expert_id !== null
+                    || $locked->consultation_status !== null
+                    || $locked->status !== 'submitted') {
+                    return null;
+                }
 
-        // Notify the client that their case has been taken
-        $case->client->notify(new \App\Notifications\CaseStatusUpdated($case, "Kasus Anda telah diambil oleh pakar hukum " . $user->name . " dan sedang diproses."));
+                // Update via query builder to bypass Eloquent casting DB::raw('false') to true.
+                LegalCase::whereKey($locked->id)->update([
+                    'expert_id' => $user->id,
+                    'status' => 'assigned',
+                    'assigned_at' => now(),
+                    'is_marketplace' => DB::raw('false'),
+                ]);
 
-        \Illuminate\Support\Facades\DB::commit();
+                $locked->refresh();
+                $locked->load('client');
+                $locked->client?->notify(new CaseStatusUpdated($locked, 'Kasus Anda telah diambil oleh pakar hukum '.$user->name.' dan sedang diproses.'));
+
+                return $locked;
+            });
+        } catch (ModelNotFoundException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::error('Marketplace Apply Error: '.$e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal mengambil kasus. Silakan coba lagi.',
+            ], 500);
+        }
+
+        if ($case === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kasus tidak lagi tersedia di marketplace.',
+            ], 409);
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'Berhasil melamar kasus dan menugaskan ke profil Anda.',
-            'data'    => new LegalCaseResource($case)
+            'data' => new LegalCaseResource($case),
         ]);
-    } catch (\Throwable $e) {
-        \Illuminate\Support\Facades\DB::rollBack();
-        \Illuminate\Support\Facades\Log::error('Marketplace Apply Error: ' . $e->getMessage());
-        return response()->json([
-            'success' => false,
-            'message' => 'Gagal mengambil kasus. Silakan coba lagi.',
-        ], 500);
-    }
     }
 }

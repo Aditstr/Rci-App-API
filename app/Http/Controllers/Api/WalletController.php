@@ -27,12 +27,11 @@ class WalletController extends Controller
             ['balance' => 0]
         );
 
-        // Aggregate stats in a single query
         $stats = WalletTransaction::where('wallet_id', $wallet->id)
             ->where('status', 'success')
             ->selectRaw("
-                COALESCE(SUM(CASE WHEN type IN ('deposit', 'payment_release', 'refund') THEN amount ELSE 0 END), 0) as total_income,
-                COALESCE(SUM(CASE WHEN type IN ('withdrawal', 'escrow_hold') THEN amount ELSE 0 END), 0) as total_spent,
+                COALESCE(SUM(CASE WHEN type IN ('deposit', 'payment_release') THEN amount ELSE 0 END), 0) as total_income,
+                COALESCE(SUM(CASE WHEN type IN ('withdrawal', 'escrow_hold', 'subscription_payment') THEN amount ELSE 0 END), 0) as total_spent,
                 COUNT(*) as transactions_count
             ")
             ->first();
