@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Menu, X, LogOut, LayoutDashboard, MessageSquare, Sparkles, Crown } from 'lucide-vue-next';
+import { Menu, X, LogOut, LayoutDashboard, MessageSquare, Sparkles, Crown, Wallet, Bell, User, Briefcase, Scale, TrendingUp } from 'lucide-vue-next';
 
 const router = useRouter();
 const auth = useAuthStore();
@@ -45,14 +45,46 @@ const handleLogout = async () => {
                     <Sparkles class="w-4 h-4 text-[#fc5000]" />
                     Konsultasi AI
                 </router-link>
+                <router-link v-if="auth.isAuthenticated && auth.role === 'lawyer'" to="/lawyer/cases" class="hover:text-[#fc5000] transition-colors flex items-center gap-1.5">
+                    <Scale class="w-4 h-4 text-[#fc5000]" />
+                    Kasus
+                </router-link>
+                <router-link v-if="auth.isAuthenticated && auth.role === 'lawyer'" to="/lawyer/revenue" class="hover:text-[#fc5000] transition-colors flex items-center gap-1.5">
+                    <TrendingUp class="w-4 h-4 text-[#fc5000]" />
+                    Pendapatan
+                </router-link>
+                <router-link v-if="auth.isAuthenticated && auth.role === 'lawyer'" to="/lawyer/wallet" class="hover:text-[#fc5000] transition-colors flex items-center gap-1.5">
+                    <Wallet class="w-4 h-4 text-[#fc5000]" />
+                    Dompet
+                </router-link>
+                <router-link v-if="auth.isAuthenticated && auth.role === 'paralegal'" to="/paralegal/consultations" class="hover:text-[#fc5000] transition-colors flex items-center gap-1.5">
+                    <MessageSquare class="w-4 h-4 text-[#fc5000]" />
+                    Antrean Konsultasi
+                </router-link>
+                <router-link v-if="auth.isAuthenticated && auth.role === 'paralegal'" to="/paralegal/marketplace" class="hover:text-[#fc5000] transition-colors flex items-center gap-1.5">
+                    <Briefcase class="w-4 h-4 text-[#fc5000]" />
+                    Marketplace
+                </router-link>
+                <router-link v-if="auth.isAuthenticated && auth.role === 'paralegal'" to="/paralegal/wallet" class="hover:text-[#fc5000] transition-colors flex items-center gap-1.5">
+                    <Wallet class="w-4 h-4 text-[#fc5000]" />
+                    Dompet
+                </router-link>
+                <router-link v-if="auth.isAuthenticated && auth.role === 'client'" to="/client/consultations" class="hover:text-[#fc5000] transition-colors flex items-center gap-1.5">
+                    <MessageSquare class="w-4 h-4 text-[#fc5000]" />
+                    Konsultasi
+                </router-link>
                 <router-link v-if="auth.isAuthenticated" to="/client/membership" class="hover:text-[#fc5000] transition-colors flex items-center gap-1.5">
                     <Crown class="w-4 h-4 text-[#fc5000]" />
                     Membership
                 </router-link>
-                <a href="/#layanan" class="hover:text-slate-900 transition-colors">
+                <router-link v-if="auth.isAuthenticated && auth.role === 'client'" to="/client/wallet" class="hover:text-[#fc5000] transition-colors flex items-center gap-1.5">
+                    <Wallet class="w-4 h-4 text-[#fc5000]" />
+                    Dompet
+                </router-link>
+                <a v-if="!auth.isAuthenticated" href="/#layanan" class="hover:text-slate-900 transition-colors">
                     Layanan
                 </a>
-                <a href="/#cara-kerja" class="hover:text-slate-900 transition-colors">
+                <a v-if="!auth.isAuthenticated" href="/#cara-kerja" class="hover:text-slate-900 transition-colors">
                     Cara Kerja
                 </a>
             </div>
@@ -66,7 +98,12 @@ const handleLogout = async () => {
                             Dashboard
                         </Button>
                     </router-link>
-                    <div class="flex items-center gap-2.5 pl-2 border-l border-slate-200">
+                    <router-link to="/notifications" aria-label="Notifikasi">
+                        <Button variant="ghost" size="icon" title="Notifikasi" class="text-slate-600 hover:text-[#fc5000]">
+                            <Bell class="w-4 h-4" />
+                        </Button>
+                    </router-link>
+                    <router-link to="/profile" class="flex items-center gap-2.5 pl-2 border-l border-slate-200 hover:opacity-80 transition-opacity">
                         <Avatar class="h-8 w-8 ring-2 ring-[#fc5000]/20">
                             <AvatarFallback class="bg-[#fc5000] text-white font-semibold text-xs">
                                 {{ auth.userName.charAt(0).toUpperCase() }}
@@ -75,7 +112,7 @@ const handleLogout = async () => {
                         <span class="text-sm font-medium max-w-[130px] truncate text-slate-800">
                             {{ auth.userName }}
                         </span>
-                    </div>
+                    </router-link>
                     <Button variant="ghost" size="icon" @click="handleLogout" title="Keluar" class="text-slate-400 hover:text-red-600">
                         <LogOut class="w-4 h-4" />
                     </Button>
@@ -127,6 +164,69 @@ const handleLogout = async () => {
                 Konsultasi AI
             </router-link>
             <router-link
+                v-if="auth.isAuthenticated && auth.role === 'lawyer'"
+                to="/lawyer/cases"
+                class="py-2 text-sm font-medium flex items-center gap-2 text-slate-700 hover:text-[#fc5000]"
+                @click="mobileOpen = false"
+            >
+                <Scale class="w-4 h-4 text-[#fc5000]" />
+                Kasus Advokat
+            </router-link>
+            <router-link
+                v-if="auth.isAuthenticated && auth.role === 'lawyer'"
+                to="/lawyer/revenue"
+                class="py-2 text-sm font-medium flex items-center gap-2 text-slate-700 hover:text-[#fc5000]"
+                @click="mobileOpen = false"
+            >
+                <TrendingUp class="w-4 h-4 text-[#fc5000]" />
+                Pendapatan
+            </router-link>
+            <router-link
+                v-if="auth.isAuthenticated && auth.role === 'lawyer'"
+                to="/lawyer/wallet"
+                class="py-2 text-sm font-medium flex items-center gap-2 text-slate-700 hover:text-[#fc5000]"
+                @click="mobileOpen = false"
+            >
+                <Wallet class="w-4 h-4 text-[#fc5000]" />
+                Dompet Advokat
+            </router-link>
+            <router-link
+                v-if="auth.isAuthenticated && auth.role === 'paralegal'"
+                to="/paralegal/consultations"
+                class="py-2 text-sm font-medium flex items-center gap-2 text-slate-700 hover:text-[#fc5000]"
+                @click="mobileOpen = false"
+            >
+                <MessageSquare class="w-4 h-4 text-[#fc5000]" />
+                Antrean Konsultasi
+            </router-link>
+            <router-link
+                v-if="auth.isAuthenticated && auth.role === 'paralegal'"
+                to="/paralegal/marketplace"
+                class="py-2 text-sm font-medium flex items-center gap-2 text-slate-700 hover:text-[#fc5000]"
+                @click="mobileOpen = false"
+            >
+                <Briefcase class="w-4 h-4 text-[#fc5000]" />
+                Job Marketplace
+            </router-link>
+            <router-link
+                v-if="auth.isAuthenticated && auth.role === 'paralegal'"
+                to="/paralegal/wallet"
+                class="py-2 text-sm font-medium flex items-center gap-2 text-slate-700 hover:text-[#fc5000]"
+                @click="mobileOpen = false"
+            >
+                <Wallet class="w-4 h-4 text-[#fc5000]" />
+                Dompet Paralegal
+            </router-link>
+            <router-link
+                v-if="auth.isAuthenticated && auth.role === 'client'"
+                to="/client/consultations"
+                class="py-2 text-sm font-medium flex items-center gap-2 text-slate-700 hover:text-[#fc5000]"
+                @click="mobileOpen = false"
+            >
+                <MessageSquare class="w-4 h-4 text-[#fc5000]" />
+                Konsultasi Paralegal
+            </router-link>
+            <router-link
                 v-if="auth.isAuthenticated"
                 to="/client/membership"
                 class="py-2 text-sm font-medium flex items-center gap-2 text-slate-700 hover:text-[#fc5000]"
@@ -134,6 +234,33 @@ const handleLogout = async () => {
             >
                 <Crown class="w-4 h-4 text-[#fc5000]" />
                 Membership
+            </router-link>
+            <router-link
+                v-if="auth.isAuthenticated && auth.role === 'client'"
+                to="/client/wallet"
+                class="py-2 text-sm font-medium flex items-center gap-2 text-slate-700 hover:text-[#fc5000]"
+                @click="mobileOpen = false"
+            >
+                <Wallet class="w-4 h-4 text-[#fc5000]" />
+                Dompet &amp; Top-up
+            </router-link>
+            <router-link
+                v-if="auth.isAuthenticated"
+                to="/notifications"
+                class="py-2 text-sm font-medium flex items-center gap-2 text-slate-700 hover:text-[#fc5000]"
+                @click="mobileOpen = false"
+            >
+                <Bell class="w-4 h-4 text-[#fc5000]" />
+                Notifikasi
+            </router-link>
+            <router-link
+                v-if="auth.isAuthenticated"
+                to="/profile"
+                class="py-2 text-sm font-medium flex items-center gap-2 text-slate-700 hover:text-[#fc5000]"
+                @click="mobileOpen = false"
+            >
+                <User class="w-4 h-4 text-[#fc5000]" />
+                Profil Saya
             </router-link>
             <a
                 href="/#layanan"

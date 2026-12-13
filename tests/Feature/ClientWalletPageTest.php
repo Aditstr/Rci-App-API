@@ -6,15 +6,34 @@ use Tests\TestCase;
 
 class ClientWalletPageTest extends TestCase
 {
-    public function test_wallet_page_renders_with_a_link_back_to_membership(): void
+    public function test_client_spa_pages_are_served_by_the_spa(): void
     {
-        $this->get('/client/wallet')
-            ->assertOk()
-            ->assertSee('/client/membership', false);
-    }
-
-    public function test_membership_page_is_served_by_the_spa(): void
-    {
-        $this->get('/client/membership')->assertOk();
+        foreach ([
+            '/client',
+            '/client/wallet',
+            '/client/membership',
+            '/client/consultations',
+            '/client/cases',
+            '/client/notifications',
+            '/client/profile',
+            '/paralegal',
+            '/paralegal/verification',
+            '/paralegal/marketplace',
+            '/paralegal/consultations',
+            '/paralegal/wallet',
+            '/lawyer',
+            '/lawyer/verification',
+            '/lawyer/cases',
+            '/lawyer/revenue',
+            '/lawyer/wallet',
+            '/forgot-password',
+            '/reset-password',
+            '/notifications',
+            '/profile',
+        ] as $path) {
+            $this->get($path)
+                ->assertOk()
+                ->assertSee('<div id="app"></div>', false);
+        }
     }
 }

@@ -103,9 +103,9 @@ const handleLogin = async () => {
                             <label class="text-xs font-semibold uppercase tracking-wider text-black/70">
                                 Kata Sandi
                             </label>
-                            <a href="#" class="text-xs text-[#fc5000] hover:underline">
+                            <router-link to="/forgot-password" class="text-xs text-[#fc5000] hover:underline">
                                 Lupa kata sandi?
-                            </a>
+                            </router-link>
                         </div>
                         <div class="relative">
                             <Input

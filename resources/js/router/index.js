@@ -25,6 +25,29 @@ const routes = [
         meta: { guestOnly: true },
     },
     {
+        path: '/forgot-password',
+        name: 'forgot-password',
+        component: () => import('@/views/auth/ForgotPasswordView.vue'),
+        meta: { guestOnly: true },
+    },
+    {
+        path: '/reset-password',
+        name: 'reset-password',
+        component: () => import('@/views/auth/ResetPasswordView.vue'),
+    },
+    {
+        path: '/notifications',
+        name: 'notifications',
+        component: () => import('@/views/client/NotificationsView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/profile',
+        name: 'profile',
+        component: () => import('@/views/client/ProfileView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
         path: '/check-email',
         name: 'check-email',
         component: () => import('@/views/auth/CheckEmailView.vue'),
@@ -53,9 +76,49 @@ const routes = [
         meta: { requiresAuth: true },
     },
     {
+        path: '/client/wallet',
+        name: 'client.wallet',
+        component: () => import('@/views/client/WalletView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/client/consultations',
+        name: 'client.consultations',
+        component: () => import('@/views/client/ConsultationsView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/client/consultations/:publicRef',
+        name: 'client.consultations.detail',
+        component: () => import('@/views/client/ConsultationDetailView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/client/notifications',
+        name: 'client.notifications',
+        component: () => import('@/views/client/NotificationsView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/client/profile',
+        name: 'client.profile',
+        component: () => import('@/views/client/ProfileView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
         path: '/client/ai-chat',
         name: 'client.ai-chat',
         component: AiChatView,
+    },
+    {
+        path: '/client/cases',
+        name: 'client.cases',
+        component: () => import('@/views/client/CasesView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/client/cases/new',
+        redirect: '/client/cases/create',
     },
     {
         path: '/client/cases/create',
@@ -86,11 +149,77 @@ const routes = [
         path: '/paralegal/kanban',
         redirect: '/paralegal',
     },
-    // ── Lawyer Routes (Phase 2 — placeholder) ──
+    {
+        path: '/paralegal/verification',
+        name: 'paralegal.verification',
+        component: () => import('@/views/paralegal/VerificationView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/paralegal/marketplace',
+        name: 'paralegal.marketplace',
+        component: () => import('@/views/paralegal/MarketplaceView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/paralegal/consultations',
+        name: 'paralegal.consultations',
+        component: () => import('@/views/paralegal/ConsultationsView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/paralegal/consultations/:publicRef',
+        name: 'paralegal.consultations.detail',
+        component: () => import('@/views/paralegal/ConsultationDetailView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/paralegal/cases/:id',
+        name: 'paralegal.cases.detail',
+        component: () => import('@/views/paralegal/CaseDetailView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/paralegal/wallet',
+        name: 'paralegal.wallet',
+        component: () => import('@/views/paralegal/WalletView.vue'),
+        meta: { requiresAuth: true },
+    },
+    // ── Lawyer Routes ──
     {
         path: '/lawyer',
         name: 'lawyer.dashboard',
-        component: DashboardView, // TODO: Replace with LawyerDashboardView
+        component: () => import('@/views/lawyer/DashboardView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/lawyer/verification',
+        name: 'lawyer.verification',
+        component: () => import('@/views/lawyer/VerificationView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/lawyer/cases',
+        name: 'lawyer.cases',
+        component: () => import('@/views/lawyer/CasesView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/lawyer/cases/:id',
+        name: 'lawyer.cases.detail',
+        component: () => import('@/views/paralegal/CaseDetailView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/lawyer/revenue',
+        name: 'lawyer.revenue',
+        component: () => import('@/views/lawyer/RevenueView.vue'),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: '/lawyer/wallet',
+        name: 'lawyer.wallet',
+        component: () => import('@/views/lawyer/WalletView.vue'),
         meta: { requiresAuth: true },
     },
     {

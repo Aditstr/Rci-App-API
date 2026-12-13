@@ -18,45 +18,17 @@ Route::get('/', fn() => view('app'));
 Route::get('/kritik-saran', fn() => view('app'))->name('feedback');
 Route::get('/login', fn() => view('app'));
 Route::get('/register', fn() => view('app'));
-Route::get('/client', fn() => view('app'));
-Route::get('/client/ai-chat', fn() => view('app'));
-Route::get('/client/membership', fn() => view('app'));
-Route::get('/client/cases/create', fn() => view('app'));
-Route::get('/client/cases/{id}/chat', fn() => view('app'));
-Route::get('/client/cases/{id}', fn() => view('app'));
-
-// ─── Preserved Production Sub-Pages (Blade) ────────────
-Route::prefix('client')->group(function () {
-    Route::get('/cases',         fn() => view('client.cases'));
-    Route::get('/cases/new',     fn() => view('client.case-new'));
-    Route::get('/cases/{id}',    fn() => view('client.case-detail'));
-    Route::get('/wallet',        fn() => view('client.wallet'));
-    Route::get('/notifications', fn() => view('client.notifications'));
-    Route::get('/profile',       fn() => view('client.profile'));
-});
+Route::get('/client/{any?}', fn() => view('app'))->where('any', '.*');
 
 // ─── Payment Result Pages (Xendit Redirect) ───────────
 Route::get('/payment/success', fn() => view('payment.success'));
 Route::get('/payment/failed',  fn() => view('payment.failed'));
 
-// ─── Paralegal Workspace ─────────────────────────────
-Route::prefix('paralegal')->group(function () {
-    Route::get('/',             fn() => view('app'));
-    Route::get('/kanban',       fn() => view('app'));
-    Route::get('/verification', fn() => view('paralegal.dashboard'));
-    Route::get('/marketplace',  fn() => view('paralegal.marketplace'));
-    Route::get('/wallet',       fn() => view('paralegal.wallet'));
-    Route::get('/cases/{id}',   fn() => view('paralegal.case-detail'));
-});
+// ─── Paralegal Workspace (Vue SPA) ───────────────────
+Route::get('/paralegal/{any?}', fn() => view('app'))->where('any', '.*');
 
-// ─── Lawyer Dashboard (Blade) ─────────────────────────
-Route::prefix('lawyer')->group(function () {
-    Route::get('/',           fn() => view('lawyer.dashboard'));
-    Route::get('/cases',      fn() => view('lawyer.cases'));
-    Route::get('/cases/{id}', fn() => view('paralegal.case-detail'));
-    Route::get('/revenue',    fn() => view('lawyer.revenue'));
-    Route::get('/wallet',     fn() => view('lawyer.wallet'));
-});
+// ─── Lawyer Workspace (Vue SPA) ──────────────────────
+Route::get('/lawyer/{any?}', fn() => view('app'))->where('any', '.*');
 
 // ── Manual Proof Download (admin or owner) ──────────────────
 Route::get('/manual-proof/{payment}/download', function (\App\Models\Payment $payment) {

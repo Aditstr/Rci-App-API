@@ -7,8 +7,8 @@ const membershipView = readFileSync(
     'utf8',
 );
 
-const walletPage = readFileSync(
-    new URL('../../resources/views/client/wallet.blade.php', import.meta.url),
+const walletView = readFileSync(
+    new URL('../../resources/js/views/client/WalletView.vue', import.meta.url),
     'utf8',
 );
 
@@ -18,9 +18,9 @@ test('membership top-up link points at the client wallet page', () => {
 });
 
 test('wallet page links back to the membership page', () => {
-    assert.match(walletPage, /href="\/client\/membership"/);
+    assert.match(walletView, /to="\/client\/membership"/);
 });
 
 test('wallet page submits manual top-up to the existing API endpoint', () => {
-    assert.match(walletPage, /fetch\('\/api\/v1\/rci\/topup\/manual'/);
+    assert.match(walletView, /api\.post\('\/rci\/topup\/manual'/);
 });

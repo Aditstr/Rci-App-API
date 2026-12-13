@@ -54,10 +54,10 @@ const fetchDashboardData = async () => {
             walletBalance.value = 0;
         }
 
-        // Fetch cases
+        // Fetch cases (paginated or array)
         const casesRes = await api.get('/cases');
-        const caseList = casesRes.data?.data ?? casesRes.data ?? [];
-        cases.value = Array.isArray(caseList) ? caseList : [];
+        const casePayload = casesRes.data?.data ?? casesRes.data ?? [];
+        cases.value = Array.isArray(casePayload) ? casePayload : (Array.isArray(casePayload?.data) ? casePayload.data : []);
 
         stats.value.total = cases.value.length;
         stats.value.active = cases.value.filter(c => ['open', 'in_progress', 'quoted', 'assigned'].includes(c.status)).length;
