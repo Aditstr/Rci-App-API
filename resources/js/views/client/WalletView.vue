@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import api from '@/services/api';
 import { formatRichText, extractAccountNumber } from '@/utils/format-setting';
 import { Button } from '@/components/ui/button';
@@ -7,6 +7,14 @@ import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import {
     Wallet,
     ArrowDownLeft,
@@ -67,6 +75,20 @@ const fileInputKey = ref(0);
 const submitting = ref(false);
 const submitError = ref('');
 const submitSuccess = ref('');
+
+const submittedModalOpen = ref(false);
+const lastSubmittedTopup = ref(null);
+
+const approvedModalOpen = ref(false);
+const approvedTopup = ref(null);
+const rejectedNotice = ref('');
+const balanceJustUpdated = ref(false);
+
+const hasPendingTopup = computed(() => manualTopups.value.some((t) => t.status === 'pending_proof'));
+
+let pollTimer = null;
+let highlightTimer = null;
+let previousPendingMap = new Map();
 
 const presets = [20000, 50000, 100000, 250000];
 
@@ -151,6 +173,7 @@ const fetchWalletData = async () => {
 
         const mPayload = manualRes.data?.data;
         manualTopups.value = Array.isArray(mPayload?.data) ? mPayload.data : (Array.isArray(mPayload) ? mPayload : []);
+        syncPendingTracker(manualTopups.value);
         bankDestination.value = bankRes.data?.data || '';
 
         await fetchTransactions();
@@ -158,6 +181,75 @@ const fetchWalletData = async () => {
         error.value = err.response?.data?.message || 'Gagal memuat data dompet. Silakan coba lagi.';
     } finally {
         loading.value = false;
+    }
+};
+
+const syncPendingTracker = (list) => {
+    const nextMap = new Map();
+    for (const item of list) {
+        if (item.status === 'pending_proof') {
+            nextMap.set(item.id, item);
+        }
+    }
+    previousPendingMap = nextMap;
+};
+
+const silentPoll = async () => {
+    if (document.visibilityState !== 'visible' || !hasPendingTopup.value) return;
+
+    try {
+        const [walletRes, manualRes] = await Promise.all([
+            api.get('/rci/wallet'),
+            api.get('/rci/topup/manual'),
+        ]);
+
+        const mPayload = manualRes.data?.data;
+        const latestTopups = Array.isArray(mPayload?.data) ? mPayload.data : (Array.isArray(mPayload) ? mPayload : []);
+
+        let newlyApproved = null;
+        let newlyRejected = null;
+
+        for (const item of latestTopups) {
+            if (previousPendingMap.has(item.id)) {
+                if (item.status === 'completed') newlyApproved = item;
+                if (item.status === 'rejected') newlyRejected = item;
+            }
+        }
+
+        const w = walletRes.data?.data || {};
+        summary.value = {
+            balance: w.balance ?? summary.value.balance,
+            total_income: w.total_income ?? summary.value.total_income,
+            total_spent: w.total_spent ?? summary.value.total_spent,
+            pending_escrow: w.pending_escrow ?? summary.value.pending_escrow,
+            transactions_count: w.transactions_count ?? summary.value.transactions_count,
+        };
+
+        manualTopups.value = latestTopups;
+        syncPendingTracker(latestTopups);
+
+        if (newlyApproved) {
+            approvedTopup.value = newlyApproved;
+            approvedModalOpen.value = true;
+            balanceJustUpdated.value = true;
+            if (highlightTimer) clearTimeout(highlightTimer);
+            highlightTimer = setTimeout(() => {
+                balanceJustUpdated.value = false;
+            }, 4000);
+            await fetchTransactions();
+        } else if (newlyRejected) {
+            rejectedNotice.value = newlyRejected.rejection_reason
+                ? `Top-up sebesar ${formatCurrency(newlyRejected.amount)} ditolak admin: ${newlyRejected.rejection_reason}`
+                : `Top-up sebesar ${formatCurrency(newlyRejected.amount)} ditolak admin.`;
+        }
+    } catch {
+        // Silent background polling ignores transient network hiccups.
+    }
+};
+
+const handleVisibilityChange = () => {
+    if (document.visibilityState === 'visible' && hasPendingTopup.value) {
+        silentPoll();
     }
 };
 
@@ -182,11 +274,22 @@ const handleManualTopup = async () => {
         fd.append('sender_name', senderName.value.trim());
         fd.append('proof', proofFile.value);
 
+        const submittedAmount = amount.value;
+        const submittedBank = bankName.value.trim();
+        const submittedSender = senderName.value.trim();
+
         const res = await api.post('/rci/topup/manual', fd, {
             headers: { 'Content-Type': 'multipart/form-data' },
         });
 
         submitSuccess.value = res.data?.message || 'Bukti transfer berhasil dikirim. Menunggu verifikasi admin.';
+        lastSubmittedTopup.value = {
+            amount: res.data?.data?.amount ?? submittedAmount,
+            bank_name: res.data?.data?.bank_name ?? submittedBank,
+            sender_name: res.data?.data?.sender_name ?? submittedSender,
+        };
+        submittedModalOpen.value = true;
+
         amount.value = '';
         bankName.value = '';
         senderName.value = '';
@@ -206,7 +309,17 @@ const handleManualTopup = async () => {
     }
 };
 
-onMounted(fetchWalletData);
+onMounted(async () => {
+    await fetchWalletData();
+    pollTimer = setInterval(silentPoll, 8000);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+});
+
+onBeforeUnmount(() => {
+    if (pollTimer) clearInterval(pollTimer);
+    if (highlightTimer) clearTimeout(highlightTimer);
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
+});
 </script>
 
 <template>
@@ -245,14 +358,26 @@ onMounted(fetchWalletData);
                 <AlertDescription>{{ error }}</AlertDescription>
             </Alert>
 
+            <Alert v-if="rejectedNotice" variant="destructive">
+                <AlertCircle class="w-4 h-4" />
+                <AlertTitle>Top-up Ditolak Admin</AlertTitle>
+                <AlertDescription>{{ rejectedNotice }}</AlertDescription>
+            </Alert>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <Card class="p-6 bg-[#070607] text-white border-black/10">
+                <Card
+                    class="p-6 bg-[#070607] text-white border-black/10 transition-all duration-300"
+                    :class="balanceJustUpdated ? 'ring-4 ring-emerald-400/70' : ''"
+                >
                     <div class="flex items-center justify-between mb-3">
                         <span class="text-xs uppercase tracking-wider font-semibold text-white/70">Saldo Tersedia</span>
                         <Wallet class="w-5 h-5 text-[#fc5000]" />
                     </div>
                     <p v-if="loading" class="h-8 w-32 bg-white/10 rounded animate-pulse" />
                     <p v-else class="text-2xl sm:text-3xl font-bold tracking-tight">{{ formatCurrency(summary.balance) }}</p>
+                    <p v-if="balanceJustUpdated" class="text-xs text-emerald-300 mt-1.5 font-medium">
+                        Saldo baru saja diperbarui
+                    </p>
                 </Card>
 
                 <Card class="p-6 bg-white border border-black/10">
@@ -395,9 +520,18 @@ onMounted(fetchWalletData);
 
                 <div class="lg:col-span-7 space-y-6">
                     <Card class="bg-white border border-black/10">
-                        <CardHeader>
-                            <CardTitle class="text-lg font-bold text-[#070607]">Status Top-up Manual</CardTitle>
-                            <CardDescription>Daftar pengajuan transfer manual Anda.</CardDescription>
+                        <CardHeader class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <CardTitle class="text-lg font-bold text-[#070607]">Status Top-up Manual</CardTitle>
+                                <CardDescription>Daftar pengajuan transfer manual Anda.</CardDescription>
+                            </div>
+                            <span
+                                v-if="hasPendingTopup"
+                                class="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full self-start sm:self-center"
+                            >
+                                <span class="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
+                                Memantau verifikasi otomatis
+                            </span>
                         </CardHeader>
                         <CardContent>
                             <div v-if="loading" class="space-y-3">
@@ -473,5 +607,77 @@ onMounted(fetchWalletData);
                 </div>
             </div>
         </div>
+
+        <!-- Pop-up Konfirmasi Bukti Transfer Terkirim -->
+        <Dialog v-model:open="submittedModalOpen">
+            <DialogContent class="sm:max-w-md bg-white">
+                <DialogHeader>
+                    <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mb-3">
+                        <CheckCircle2 class="w-6 h-6" />
+                    </div>
+                    <DialogTitle class="text-xl font-bold text-[#070607]">
+                        Bukti Transfer Berhasil Dikirim
+                    </DialogTitle>
+                    <DialogDescription class="text-sm text-black/65">
+                        Tim admin RCI akan segera memeriksa mutasi Anda. Halaman ini memantau status secara otomatis, jadi Anda tidak perlu me-refresh untuk melihat saldo masuk.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div v-if="lastSubmittedTopup" class="p-4 rounded-xl bg-[#f7f6f2] border border-black/10 space-y-2 text-sm">
+                    <div class="flex justify-between gap-2">
+                        <span class="text-black/60">Nominal</span>
+                        <span class="font-bold text-[#070607]">{{ formatCurrency(lastSubmittedTopup.amount) }}</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-black/60">Pengirim</span>
+                        <span class="font-medium text-[#070607]">{{ lastSubmittedTopup.bank_name }} - {{ lastSubmittedTopup.sender_name }}</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-black/60">Status</span>
+                        <span class="font-semibold text-amber-700">Menunggu Verifikasi Admin</span>
+                    </div>
+                </div>
+
+                <DialogFooter>
+                    <Button @click="submittedModalOpen = false" class="w-full min-h-[44px] rounded-full bg-[#070607] hover:bg-black/85 text-white">
+                        Mengerti
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+
+        <!-- Pop-up Otomatis Saat Admin Menyetujui Top-up -->
+        <Dialog v-model:open="approvedModalOpen">
+            <DialogContent class="sm:max-w-md bg-white">
+                <DialogHeader>
+                    <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mb-3">
+                        <CheckCircle2 class="w-6 h-6" />
+                    </div>
+                    <DialogTitle class="text-xl font-bold text-[#070607]">
+                        Top-up Disetujui Admin
+                    </DialogTitle>
+                    <DialogDescription class="text-sm text-black/65">
+                        Saldo sebesar <strong>{{ formatCurrency(approvedTopup?.amount) }}</strong> telah ditambahkan ke dompet RCI Anda secara otomatis.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div class="p-4 rounded-xl bg-[#070607] text-white flex items-center justify-between">
+                    <span class="text-xs uppercase tracking-wider text-white/70">Saldo Sekarang</span>
+                    <span class="text-xl font-bold">{{ formatCurrency(summary.balance) }}</span>
+                </div>
+
+                <DialogFooter class="flex flex-col sm:flex-row gap-2">
+                    <router-link to="/client/membership" class="w-full sm:w-auto" @click="approvedModalOpen = false">
+                        <Button class="w-full min-h-[44px] rounded-full bg-[#fc5000] hover:bg-[#e04700] text-white gap-2">
+                            <Crown class="w-4 h-4" />
+                            Buka Membership
+                        </Button>
+                    </router-link>
+                    <Button variant="outline" @click="approvedModalOpen = false" class="w-full sm:w-auto min-h-[44px] rounded-full">
+                        Tutup
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     </div>
 </template>
