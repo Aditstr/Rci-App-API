@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import api from '@/services/api';
+import { formatRichText, extractAccountNumber } from '@/utils/format-setting';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -18,6 +19,8 @@ import {
     CheckCircle2,
     Building2,
     Clock,
+    Copy,
+    Check,
 } from 'lucide-vue-next';
 
 const loading = ref(true);
@@ -37,6 +40,24 @@ const txLoading = ref(false);
 
 const manualTopups = ref([]);
 const bankDestination = ref('');
+const copiedAccount = ref(false);
+
+const formattedBankDestination = computed(() => formatRichText(bankDestination.value));
+const copyableAccountNumber = computed(() => extractAccountNumber(formattedBankDestination.value));
+
+const copyAccountNumber = async () => {
+    const text = copyableAccountNumber.value || formattedBankDestination.value;
+    if (!text || !navigator.clipboard) return;
+    try {
+        await navigator.clipboard.writeText(text);
+        copiedAccount.value = true;
+        setTimeout(() => {
+            copiedAccount.value = false;
+        }, 2000);
+    } catch {
+        // Ignore clipboard permission errors on insecure contexts.
+    }
+};
 
 const amount = ref('');
 const bankName = ref('');
@@ -271,13 +292,25 @@ onMounted(fetchWalletData);
                         </CardDescription>
                     </CardHeader>
                     <CardContent class="space-y-5">
-                        <div class="p-4 rounded-xl bg-[#f7f6f2] border border-black/10 space-y-1.5">
-                            <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-black/70">
-                                <Building2 class="w-4 h-4 text-[#fc5000]" />
-                                Rekening Tujuan RCI
+                        <div class="p-4 rounded-xl bg-[#f7f6f2] border border-black/10 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-black/70">
+                                    <Building2 class="w-4 h-4 text-[#fc5000]" />
+                                    Rekening Tujuan RCI
+                                </div>
+                                <button
+                                    v-if="formattedBankDestination"
+                                    type="button"
+                                    @click="copyAccountNumber"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-white border border-black/15 text-[#070607] hover:border-[#fc5000] hover:text-[#fc5000] transition-colors cursor-pointer"
+                                >
+                                    <Check v-if="copiedAccount" class="w-3.5 h-3.5 text-emerald-600" />
+                                    <Copy v-else class="w-3.5 h-3.5" />
+                                    {{ copiedAccount ? 'Tersalin' : (copyableAccountNumber ? 'Salin No. Rek' : 'Salin') }}
+                                </button>
                             </div>
-                            <p class="text-sm font-medium text-[#070607] whitespace-pre-line">
-                                {{ bankDestination || 'Hubungi admin RCI untuk nomor rekening tujuan terbaru.' }}
+                            <p class="text-sm font-semibold text-[#070607] whitespace-pre-line leading-relaxed">
+                                {{ formattedBankDestination || 'Hubungi admin RCI untuk nomor rekening tujuan terbaru.' }}
                             </p>
                         </div>
 

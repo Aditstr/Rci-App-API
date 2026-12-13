@@ -1,8 +1,9 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import api from '@/services/api';
+import { formatRichText } from '@/utils/format-setting';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +17,7 @@ const loading = ref(true);
 const error = ref('');
 const profile = ref(null);
 const sopContent = ref('');
+const formattedSop = computed(() => formatRichText(sopContent.value));
 const file = ref(null);
 const fileKey = ref(0);
 const submitting = ref(false);
@@ -129,9 +131,9 @@ onMounted(fetchState);
                         </AlertDescription>
                     </Alert>
 
-                    <div v-if="sopContent" class="p-4 sm:p-5 rounded-xl bg-[#f7f6f2] border border-black/10 text-sm text-black/80 leading-relaxed space-y-2">
+                    <div v-if="formattedSop" class="p-4 sm:p-5 rounded-xl bg-[#f7f6f2] border border-black/10 text-sm text-black/80 leading-relaxed space-y-2">
                         <p class="text-xs font-semibold uppercase tracking-wider text-black/60">Standar Operasional Prosedur (SOP)</p>
-                        <div class="whitespace-pre-line" v-text="sopContent.replace(/<[^>]*>/g, '')" />
+                        <div class="whitespace-pre-line">{{ formattedSop }}</div>
                     </div>
 
                     <Alert v-if="submitSuccess" class="border-emerald-200 bg-emerald-50 text-emerald-900">
