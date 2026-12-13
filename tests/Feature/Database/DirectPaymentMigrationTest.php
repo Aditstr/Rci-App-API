@@ -46,9 +46,9 @@ class DirectPaymentMigrationTest extends TestCase
     ];
 
     /**
-     * The five R1 migrations plus the R2.1 lifecycle migration on top of them.
+     * Five R1 migrations plus the lifecycle and on_hold migrations on top.
      */
-    private const ROLLBACK_STEPS = 6;
+    private const ROLLBACK_STEPS = 7;
 
     public function test_r1_migrations_roll_back_and_reapply_cleanly(): void
     {

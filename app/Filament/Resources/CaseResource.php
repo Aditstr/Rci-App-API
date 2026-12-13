@@ -88,12 +88,19 @@ class CaseResource extends Resource
                                 'active' => 'Aktif',
                                 'in_progress' => 'Diproses',
                                 'reviewing' => 'Direview',
+                                'on_hold' => 'Ditunda',
                                 'escalated' => 'Dieskalasi',
+                                'awaiting_confirmation' => 'Menunggu Konfirmasi',
                                 'completed' => 'Selesai',
                                 'cancelled' => 'Dibatalkan',
                                 'dispute' => 'Sengketa',
                             ])
                             ->required()
+                            ->disabled(fn (?LegalCase $record): bool => $record?->status === 'dispute')
+                            ->dehydrated(fn (?LegalCase $record): bool => $record?->status !== 'dispute')
+                            ->helperText(fn (?LegalCase $record): ?string => $record?->status === 'dispute'
+                                ? 'Status sengketa terkunci. Gunakan tombol Selesaikan Sengketa.'
+                                : null)
                             ->label('Status'),
                     ])->columns(2),
             ]);
@@ -123,8 +130,8 @@ class CaseResource extends Resource
                     ->label('Status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
-                        'submitted', 'pending', 'bidding', 'assigned' => 'gray',
-                        'ai_analyzing', 'reviewing' => 'warning',
+                        'submitted', 'pending', 'bidding', 'assigned', 'on_hold' => 'gray',
+                        'ai_analyzing', 'reviewing', 'awaiting_confirmation' => 'warning',
                         'active', 'in_progress' => 'primary',
                         'escalated', 'dispute', 'cancelled' => 'danger',
                         'completed' => 'success',
@@ -148,18 +155,20 @@ class CaseResource extends Resource
             ->filters([
                 Tables\Filters\SelectFilter::make('status')
                     ->options([
-                                'submitted' => 'Disubmit',
-                                'pending' => 'Menunggu',
-                                'ai_analyzing' => 'Analisis AI',
-                                'assigned' => 'Ditugaskan',
-                                'bidding' => 'Bidding',
-                                'active' => 'Aktif',
-                                'in_progress' => 'Diproses',
-                                'reviewing' => 'Direview',
-                                'escalated' => 'Dieskalasi',
-                                'completed' => 'Selesai',
-                                'cancelled' => 'Dibatalkan',
-                                'dispute' => 'Sengketa',
+                        'submitted' => 'Disubmit',
+                        'pending' => 'Menunggu',
+                        'ai_analyzing' => 'Analisis AI',
+                        'assigned' => 'Ditugaskan',
+                        'bidding' => 'Bidding',
+                        'active' => 'Aktif',
+                        'in_progress' => 'Diproses',
+                        'reviewing' => 'Direview',
+                        'on_hold' => 'Ditunda',
+                        'escalated' => 'Dieskalasi',
+                        'awaiting_confirmation' => 'Menunggu Konfirmasi',
+                        'completed' => 'Selesai',
+                        'cancelled' => 'Dibatalkan',
+                        'dispute' => 'Sengketa',
                     ]),
                 Tables\Filters\SelectFilter::make('category'),
             ])

@@ -10,6 +10,7 @@ use App\Models\LegalCase;
 use App\Models\User;
 use App\Notifications\CaseStatusUpdated;
 use App\Services\EscrowService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -163,14 +164,31 @@ class ParalegalDashboardController extends Controller
 
         Gate::authorize('updateStatus', $case);
 
-        $case->status = $request->input('status');
-        $case->save();
+        try {
+            $case = DB::transaction(function () use ($case, $request) {
+                $locked = LegalCase::whereKey($case->getKey())->lockForUpdate()->firstOrFail();
 
-        // Eager load client to avoid N+1 lazy loading
+                if ($locked->consultation_status !== null || ! $locked->canExpertUpdateStatus()) {
+                    throw new \RuntimeException(
+                        "Status kasus tidak dapat diubah dari '{$locked->status}'."
+                    );
+                }
+
+                $locked->status = $request->input('status');
+                $locked->save();
+
+                return $locked;
+            });
+        } catch (\RuntimeException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+                'data' => null,
+            ], 422);
+        }
+
         $case->load('client');
-
-        // Notify the client about the status update
-        $case->client->notify(new CaseStatusUpdated($case, 'Status kasus Anda telah diperbarui menjadi '.strtoupper($case->status).' oleh '.$request->user()->name));
+        $case->client?->notify(new CaseStatusUpdated($case, 'Status kasus Anda telah diperbarui menjadi '.strtoupper($case->status).' oleh '.$request->user()->name));
 
         return response()->json([
             'success' => true,
@@ -202,15 +220,23 @@ class ParalegalDashboardController extends Controller
             })
             ->findOrFail($request->input('lawyer_id'));
 
-        // Ubah status ke escalated, simpan paralegal asal, lalu tugaskan lawyer.
-        // paralegal_id keeps the paralegal's identity (and payment claim) after
-        // expert_id moves to the lawyer.
-        $case->update([
-            'status' => 'escalated',
-            'paralegal_id' => $case->expert_id,
-            'expert_id' => $lawyer->id,
-            'assigned_at' => now(),
-        ]);
+        $case = DB::transaction(function () use ($case, $lawyer, $request) {
+            $locked = LegalCase::whereKey($case->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! Gate::forUser($request->user())->allows('escalate', $locked)) {
+                throw new AuthorizationException('Kasus tidak dapat diekskalasi pada status ini.');
+            }
+
+            // paralegal_id preserves the paralegal's identity after expert_id moves to the lawyer.
+            $locked->update([
+                'status' => 'escalated',
+                'paralegal_id' => $locked->expert_id,
+                'expert_id' => $lawyer->id,
+                'assigned_at' => now(),
+            ]);
+
+            return $locked->refresh();
+        });
 
         // Kirim notifikasi ke Lawyer
         $lawyer->notify(new CaseStatusUpdated($case, "Kasus #{$case->case_number} telah diekskalasi kepada Anda oleh paralegal ".$request->user()->name));

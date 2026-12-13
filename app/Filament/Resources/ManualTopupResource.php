@@ -98,15 +98,15 @@ class ManualTopupResource extends Resource
                     ->color('info')
                     ->modalHeading('Bukti Transfer')
                     ->modalContent(function (Payment $record) {
-                        if (! $record->proof_path || ! Storage::disk(config('filesystems.default', 'local'))->exists($record->proof_path)) {
-                            // try s3
+                        if (blank($record->proof_path)) {
+                            return view('filament.components.proof-missing');
+                        }
+
+                        if (! Storage::disk(config('filesystems.default', 'local'))->exists($record->proof_path)) {
                             $disk = Storage::disk('s3')->exists($record->proof_path) ? 's3' : 'local';
                             if (! Storage::disk($disk)->exists($record->proof_path)) {
                                 return view('filament.components.proof-missing');
                             }
-                            $disk = Storage::disk($disk);
-                        } else {
-                            $disk = Storage::disk(config('filesystems.default', 'local'));
                         }
 
                         // generate temporary URL for s3, or fallback to download route
@@ -136,25 +136,46 @@ class ManualTopupResource extends Resource
                     ->modalHeading('Setujui Top-up Manual')
                     ->modalDescription('Saldo user akan langsung ditambahkan. Pastikan bukti & mutasi bank sudah cocok.')
                     ->action(function (Payment $record): void {
-                        if ($record->status !== 'pending_proof') {
-                            Notification::make()->title('Sudah diproses')->warning()->send();
-                            return;
-                        }
-                        DB::transaction(function () use ($record): void {
-                            $record->refresh();
-                            if ($record->status !== 'pending_proof') return;
+                        $result = DB::transaction(function () use ($record): string {
+                            $locked = Payment::whereKey($record->id)->lockForUpdate()->first();
 
-                            // credit wallet via directTopUp (handles lock + transaction)
-                            app(EscrowService::class)->directTopUp($record->user, (float) $record->amount);
+                            if (! $locked || $locked->status !== 'pending_proof') {
+                                return 'already_processed';
+                            }
 
-                            $record->update([
+                            if (blank($locked->proof_path)) {
+                                return 'missing_proof';
+                            }
+
+                            app(EscrowService::class)->directTopUp($locked->user, (float) $locked->amount);
+
+                            $locked->update([
                                 'status' => 'completed',
                                 'verified_by' => auth()->id(),
                                 'verified_at' => now(),
                                 'paid_at' => now(),
                             ]);
+
+                            return 'approved';
                         });
-                        Notification::make()->title('Top-up disetujui')->body('Saldo Rp ' . number_format((float) $record->amount, 0, ',', '.') . ' telah ditambahkan.')->success()->send();
+
+                        if ($result === 'already_processed') {
+                            Notification::make()->title('Sudah diproses')->warning()->send();
+
+                            return;
+                        }
+
+                        if ($result === 'missing_proof') {
+                            Notification::make()
+                                ->title('Bukti transfer belum tersedia')
+                                ->body('Top-up tanpa bukti transfer tidak dapat disetujui.')
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+
+                        Notification::make()->title('Top-up disetujui')->body('Saldo Rp '.number_format((float) $record->amount, 0, ',', '.').' telah ditambahkan.')->success()->send();
                     })
                     ->visible(fn (Payment $record): bool => $record->status === 'pending_proof'),
                 Action::make('reject')
@@ -167,12 +188,29 @@ class ManualTopupResource extends Resource
                         Forms\Components\Textarea::make('rejection_reason')->label('Alasan penolakan')->required()->maxLength(500),
                     ])
                     ->action(function (Payment $record, array $data): void {
-                        $record->update([
-                            'status' => 'rejected',
-                            'rejection_reason' => $data['rejection_reason'],
-                            'verified_by' => auth()->id(),
-                            'verified_at' => now(),
-                        ]);
+                        $rejected = DB::transaction(function () use ($record, $data): bool {
+                            $locked = Payment::whereKey($record->id)->lockForUpdate()->first();
+
+                            if (! $locked || $locked->status !== 'pending_proof') {
+                                return false;
+                            }
+
+                            $locked->update([
+                                'status' => 'rejected',
+                                'rejection_reason' => $data['rejection_reason'],
+                                'verified_by' => auth()->id(),
+                                'verified_at' => now(),
+                            ]);
+
+                            return true;
+                        });
+
+                        if (! $rejected) {
+                            Notification::make()->title('Sudah diproses')->warning()->send();
+
+                            return;
+                        }
+
                         Notification::make()->title('Top-up ditolak')->warning()->send();
                     })
                     ->visible(fn (Payment $record): bool => $record->status === 'pending_proof'),

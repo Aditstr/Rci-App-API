@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\Wallet;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class RciManualTopupController extends Controller
@@ -29,38 +30,49 @@ class RciManualTopupController extends Controller
         $user = $request->user();
         $amountStr = number_format((float) $request->amount, 2, '.', '');
 
-        // ensure wallet exists
-        Wallet::firstOrCreate(['user_id' => $user->id], ['balance' => '0.00']);
+        try {
+            $payment = DB::transaction(function () use ($request, $user, $amountStr): Payment {
+                Wallet::firstOrCreate(['user_id' => $user->id], ['balance' => '0.00']);
 
-        $payment = Payment::create([
-            'user_id' => $user->id,
-            'payment_type' => 'topup',
-            'amount' => $amountStr,
-            'currency' => 'IDR',
-            'status' => 'pending_proof',
-            'payment_method' => 'manual_transfer',
-            'bank_name' => $request->bank_name,
-            'sender_name' => $request->sender_name,
-            'metadata' => [
-                'bank_destination' => optional(\App\Models\Setting::where('key', 'bank_destination')->first())->value,
-            ],
-        ]);
+                $payment = Payment::create([
+                    'user_id' => $user->id,
+                    'payment_type' => 'topup',
+                    'amount' => $amountStr,
+                    'currency' => 'IDR',
+                    'status' => 'pending_proof',
+                    'payment_method' => 'manual_transfer',
+                    'bank_name' => $request->bank_name,
+                    'sender_name' => $request->sender_name,
+                    'metadata' => [
+                        'bank_destination' => optional(\App\Models\Setting::where('key', 'bank_destination')->first())->value,
+                    ],
+                ]);
 
-        // store proof to s3 or local private disk
-        $disk = config('filesystems.default', 'local');
-        // prefer s3 if configured, fallback to local
-        if ($disk === 's3' || config('filesystems.disks.s3.key')) {
-            $disk = 's3';
-        } else {
-            $disk = 'local';
+                $disk = config('filesystems.default', 'local');
+                if ($disk === 's3' || config('filesystems.disks.s3.key')) {
+                    $disk = 's3';
+                } else {
+                    $disk = 'local';
+                }
+
+                $ext = $request->file('proof')->getClientOriginalExtension();
+                $path = "manual-proofs/{$user->id}/{$payment->id}_".time().".{$ext}";
+                $stored = Storage::disk($disk)->put($path, file_get_contents($request->file('proof')->getRealPath()));
+
+                if (! $stored) {
+                    throw new \RuntimeException('Gagal menyimpan bukti transfer.');
+                }
+
+                $payment->update(['proof_path' => $path]);
+
+                return $payment;
+            });
+        } catch (\Throwable) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menyimpan bukti transfer. Silakan coba lagi.',
+            ], 500);
         }
-
-        $ext = $request->file('proof')->getClientOriginalExtension();
-        $path = "manual-proofs/{$user->id}/{$payment->id}_" . time() . ".{$ext}";
-        $storedPath = Storage::disk($disk)->put($path, file_get_contents($request->file('proof')->getRealPath()));
-
-        // store actual path returned (for s3 put returns true, so use $path)
-        $payment->update(['proof_path' => $path]);
 
         return response()->json([
             'success' => true,

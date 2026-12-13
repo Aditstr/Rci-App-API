@@ -125,7 +125,10 @@ class LegalCasePolicy
      */
     public function escalate(User $user, LegalCase $case): bool
     {
-        return $user->id === $case->expert_id && $user->role === 'paralegal' && ! in_array($case->status, ['completed', 'cancelled']);
+        return $user->id === $case->expert_id
+            && $user->role === 'paralegal'
+            && $case->consultation_status === null
+            && $case->canBeEscalated();
     }
 
     // ──────────────────────────────────────────────

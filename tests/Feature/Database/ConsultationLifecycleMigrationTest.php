@@ -30,7 +30,7 @@ class ConsultationLifecycleMigrationTest extends TestCase
 
         $this->assertLifecycleSchemaExists();
 
-        Artisan::call('migrate:rollback', ['--step' => 1]);
+        Artisan::call('migrate:rollback', ['--step' => 2]);
 
         foreach (self::LIFECYCLE_COLUMNS as $column) {
             $this->assertFalse(Schema::hasColumn('cases', $column), "cases.{$column} should be dropped.");
