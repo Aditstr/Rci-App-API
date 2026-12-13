@@ -40,6 +40,12 @@ return [
         'model'   => env('GEMINI_MODEL', 'gemini-2.5-flash'),
     ],
 
+    'tavily' => [
+        'api_key'      => env('TAVILY_API_KEY'),
+        'search_depth' => env('TAVILY_SEARCH_DEPTH', 'advanced'),
+        'max_results'  => (int) env('TAVILY_MAX_RESULTS', 4),
+    ],
+
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),

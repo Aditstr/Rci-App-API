@@ -232,20 +232,51 @@ PROMPT;
             }
         }
 
-        // 3. Ambil Prompt dari CONSTANT yang LU BUAT dan injek RAG
+        // 3. Cari referensi hukum real-time via Tavily (jika TAVILY_API_KEY diatur)
+        $tavily = $this->callTavily($message);
+
+        if ($tavily !== null && count($tavily['results']) > 0) {
+            $retrievedDocsText .= "\n\nREFERENSI WEB HUKUM INDONESIA (TAVILY):\n";
+            foreach ($tavily['results'] as $item) {
+                $retrievedDocsText .= "- {$item['title']} ({$item['url']}): {$item['content']}\n";
+            }
+        }
+
+        // 4. Susun prompt dengan konteks RAG lokal + Tavily
         $systemPrompt = $isPro ? self::SYSTEM_PROMPT_PRO : self::SYSTEM_PROMPT_FREE;
         $systemPrompt .= $retrievedDocsText;
 
-        // 4. Kirim ke Gemini API; fallback statis jika gagal.
+        // 5. Kirim ke Gemini API; jika gagal/kosong, gunakan jawaban langsung dari Tavily.
         $aiAnswer = $this->callGemini($systemPrompt, $message);
 
         if ($aiAnswer !== null) {
+            $answerText = trim($aiAnswer);
+            if ($tavily !== null && count($tavily['sources']) > 0) {
+                $answerText .= $this->formatSources($tavily['sources']);
+            }
+
             return [
-                'answer'     => trim($aiAnswer),
+                'answer'     => $answerText,
                 'topic'      => $topic,
                 'confidence' => $isPro ? 0.95 : 0.70,
+                'sources'    => $tavily['sources'] ?? [],
                 'disclaimer' => $isPro
                     ? 'Analisis berdasarkan hukum positif Indonesia. Konsultasikan dengan Advokat.'
+                    : 'Jawaban bersifat umum. Hubungi Paralegal kami untuk langkah teknis.',
+                'fallback'   => false,
+            ];
+        }
+
+        if ($tavily !== null && $tavily['answer'] !== '') {
+            $answerText = trim($tavily['answer']) . $this->formatSources($tavily['sources']);
+
+            return [
+                'answer'     => $answerText,
+                'topic'      => $topic,
+                'confidence' => $isPro ? 0.85 : 0.70,
+                'sources'    => $tavily['sources'],
+                'disclaimer' => $isPro
+                    ? 'Analisis dirangkum dari sumber hukum Indonesia via Tavily. Konsultasikan dengan Advokat.'
                     : 'Jawaban bersifat umum. Hubungi Paralegal kami untuk langkah teknis.',
                 'fallback'   => false,
             ];
@@ -263,6 +294,99 @@ PROMPT;
     // ──────────────────────────────────────────────
     // API Callers
     // ──────────────────────────────────────────────
+
+    /**
+     * Call Tavily AI Search API (https://api.tavily.com/search).
+     *
+     * @return array{answer: string, results: array<int, array{title: string, url: string, content: string}>, sources: array<int, array{title: string, url: string}>}|null
+     */
+    private function callTavily(string $message): ?array
+    {
+        $apiKey = (string) config('services.tavily.api_key');
+
+        if ($apiKey === '') {
+            return null;
+        }
+
+        $depth = (string) config('services.tavily.search_depth', 'advanced');
+        $maxResults = max(1, min(10, (int) config('services.tavily.max_results', 4)));
+
+        try {
+            $response = Http::withToken($apiKey)
+                ->acceptJson()
+                ->connectTimeout(5)
+                ->timeout(25)
+                ->post('https://api.tavily.com/search', [
+                    'query' => $message . ' hukum Indonesia',
+                    'search_depth' => $depth,
+                    'include_answer' => 'advanced',
+                    'max_results' => $maxResults,
+                ]);
+
+            if (! $response->successful()) {
+                Log::error('Tavily API error.', [
+                    'status' => $response->status(),
+                    'detail' => $response->json('detail') ?? $response->json('error'),
+                ]);
+
+                return null;
+            }
+
+            $rawResults = $response->json('results');
+            $results = [];
+            $sources = [];
+
+            if (is_array($rawResults)) {
+                foreach ($rawResults as $item) {
+                    if (! is_array($item)) {
+                        continue;
+                    }
+                    $title = trim((string) ($item['title'] ?? ''));
+                    $url = trim((string) ($item['url'] ?? ''));
+                    $content = trim((string) ($item['content'] ?? ''));
+
+                    if ($title !== '' && $url !== '') {
+                        $sources[] = ['title' => $title, 'url' => $url];
+                        $results[] = [
+                            'title' => $title,
+                            'url' => $url,
+                            'content' => mb_substr($content, 0, 600),
+                        ];
+                    }
+                }
+            }
+
+            return [
+                'answer' => trim((string) ($response->json('answer') ?? '')),
+                'results' => $results,
+                'sources' => $sources,
+            ];
+        } catch (\Throwable $e) {
+            Log::error('Tavily request failed.', [
+                'exception' => $e::class,
+                'message' => str_replace($apiKey, '[redacted]', $e->getMessage()),
+            ]);
+
+            return null;
+        }
+    }
+
+    /**
+     * @param  array<int, array{title: string, url: string}>  $sources
+     */
+    private function formatSources(array $sources): string
+    {
+        if (count($sources) === 0) {
+            return '';
+        }
+
+        $lines = ["\n\nReferensi Sumber:"];
+        foreach (array_slice($sources, 0, 4) as $src) {
+            $lines[] = "- {$src['title']}: {$src['url']}";
+        }
+
+        return implode("\n", $lines);
+    }
 
     /**
      * Call Google Gemini API (generativelanguage.googleapis.com).

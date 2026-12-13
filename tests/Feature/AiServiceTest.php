@@ -17,6 +17,7 @@ class AiServiceTest extends TestCase
         config([
             'services.gemini.api_key' => 'test-gemini-key',
             'services.gemini.model' => 'gemini-2.5-flash',
+            'services.tavily.api_key' => '',
         ]);
     }
 
@@ -115,12 +116,70 @@ class AiServiceTest extends TestCase
 
     public function test_missing_api_key_does_not_call_any_provider(): void
     {
-        config(['services.gemini.api_key' => '']);
+        config(['services.gemini.api_key' => '', 'services.tavily.api_key' => '']);
         Http::fake();
 
         $result = $this->service()->chat('Apa itu wanprestasi?');
 
         $this->assertTrue($result['fallback']);
         Http::assertNothingSent();
+    }
+
+    public function test_tavily_answers_directly_when_gemini_is_unavailable(): void
+    {
+        config([
+            'services.gemini.api_key' => '',
+            'services.tavily.api_key' => 'tvly-test-key',
+        ]);
+
+        Http::fake([
+            'api.tavily.com/search' => Http::response([
+                'answer' => 'Pasal 1320 KUHPerdata mengatur 4 syarat sah perjanjian.',
+                'results' => [
+                    [
+                        'title' => 'Syarat Sah Perjanjian - Hukumonline',
+                        'url' => 'https://www.hukumonline.com/klinik/syarat-sah-perjanjian',
+                        'content' => 'Empat syarat sah perjanjian menurut Pasal 1320 KUHPerdata.',
+                    ],
+                ],
+            ]),
+        ]);
+
+        $result = $this->service()->chat('Syarat sah perjanjian Pasal 1320 KUHPerdata');
+
+        $this->assertFalse($result['fallback']);
+        $this->assertStringContainsString('Pasal 1320 KUHPerdata', $result['answer']);
+        $this->assertStringContainsString('https://www.hukumonline.com/klinik/syarat-sah-perjanjian', $result['answer']);
+
+        Http::assertSent(fn ($request) => $request->url() === 'https://api.tavily.com/search'
+            && $request->hasHeader('Authorization', 'Bearer tvly-test-key'));
+    }
+
+    public function test_hybrid_injects_tavily_context_into_gemini_and_falls_back_to_tavily_on_gemini_error(): void
+    {
+        config([
+            'services.gemini.api_key' => 'test-gemini-key',
+            'services.tavily.api_key' => 'tvly-test-key',
+        ]);
+
+        Http::fake([
+            'api.tavily.com/search' => Http::response([
+                'answer' => 'Ringkasan Tavily untuk Pasal 1320.',
+                'results' => [
+                    [
+                        'title' => 'KUHPerdata Pasal 1320',
+                        'url' => 'https://peraturan.bpk.go.id/pasal-1320',
+                        'content' => 'Kesepakatan, kecakapan, hal tertentu, sebab halal.',
+                    ],
+                ],
+            ]),
+            'generativelanguage.googleapis.com/*' => Http::response(['error' => ['message' => 'quota exceeded']], 429),
+        ]);
+
+        $result = $this->service()->chat('Syarat sah perjanjian');
+
+        $this->assertFalse($result['fallback']);
+        $this->assertStringContainsString('Ringkasan Tavily untuk Pasal 1320.', $result['answer']);
+        $this->assertCount(1, $result['sources']);
     }
 }
