@@ -81,7 +81,7 @@ const handleRegister = async () => {
                         <label class="text-xs font-semibold uppercase tracking-wider text-black/70">
                             Pilih Peran Akun
                         </label>
-                        <div class="grid grid-cols-3 gap-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <button
                                 type="button"
                                 @click="role = 'client'"

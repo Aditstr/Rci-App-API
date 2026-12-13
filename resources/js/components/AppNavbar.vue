@@ -37,7 +37,7 @@ const handleLogout = async () => {
             </router-link>
 
             <!-- Desktop Links -->
-            <div class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
+            <div class="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600">
                 <router-link to="/" class="hover:text-slate-900 transition-colors">
                     Beranda
                 </router-link>
@@ -90,7 +90,7 @@ const handleLogout = async () => {
             </div>
 
             <!-- Actions -->
-            <div class="hidden md:flex items-center gap-3">
+            <div class="hidden lg:flex items-center gap-3">
                 <template v-if="auth.isAuthenticated">
                     <router-link :to="dashboardPath">
                         <Button variant="outline" size="sm" class="gap-2 rounded-full border-slate-200 hover:bg-slate-50 text-slate-700">
@@ -134,7 +134,7 @@ const handleLogout = async () => {
             <!-- Mobile toggle -->
             <button
                 type="button"
-                class="md:hidden p-2 text-slate-700 hover:text-slate-900"
+                class="lg:hidden p-2 text-slate-700 hover:text-slate-900"
                 @click="mobileOpen = !mobileOpen"
                 aria-label="Toggle navigation"
             >
@@ -146,7 +146,7 @@ const handleLogout = async () => {
         <!-- Mobile Drawer -->
         <div
             v-if="mobileOpen"
-            class="md:hidden border-t border-slate-200 bg-white px-6 py-4 flex flex-col gap-3 shadow-lg"
+            class="lg:hidden border-t border-slate-200 bg-white px-6 py-4 flex flex-col gap-3 shadow-lg"
         >
             <router-link
                 to="/"
