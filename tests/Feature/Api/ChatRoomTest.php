@@ -79,8 +79,8 @@ class ChatRoomTest extends TestCase
 
         $response->assertStatus(200)
                  ->assertJsonPath('success', true)
-                 ->assertJsonCount(1, 'data.data')
-                 ->assertJsonPath('data.data.0.message', 'Hello from client!');
+                 ->assertJsonCount(1, 'data')
+                 ->assertJsonPath('data.0.message', 'Hello from client!');
     }
 
     public function test_expert_can_send_and_view_messages()
@@ -100,8 +100,8 @@ class ChatRoomTest extends TestCase
 
         $response->assertStatus(200)
                  ->assertJsonPath('success', true)
-                 ->assertJsonCount(1, 'data.data')
-                 ->assertJsonPath('data.data.0.message', 'Hello from expert!');
+                 ->assertJsonCount(1, 'data')
+                 ->assertJsonPath('data.0.message', 'Hello from expert!');
     }
 
     public function test_user_can_mark_messages_as_read()

@@ -87,6 +87,7 @@ class CaseEscalationTest extends TestCase
             'id' => $this->case->id,
             'status' => 'escalated',
             'expert_id' => $this->lawyer->id,
+            'paralegal_id' => $this->paralegal1->id,
         ]);
 
         $this->actingAs($this->lawyer)

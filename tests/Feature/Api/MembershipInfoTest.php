@@ -57,6 +57,7 @@ class MembershipInfoTest extends TestCase
             ->assertJsonPath('data.usage.limit', 3)
             ->assertJsonPath('data.usage.remaining', 0)
             ->assertJsonPath('data.can_purchase', true)
+            ->assertJsonPath('data.consultation_consent_version', 'v1')
             ->assertJsonMissingPath('data.config.xendit_secret_key');
 
         // Reading membership must not create a wallet as a side effect.

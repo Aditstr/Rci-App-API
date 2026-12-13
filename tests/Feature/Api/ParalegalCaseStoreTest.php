@@ -80,6 +80,8 @@ class ParalegalCaseStoreTest extends TestCase
             'wallet_id'      => $wallet->id,
             'amount'         => '200000.00',
             'type'           => 'escrow_hold',
+            'purpose'        => 'paralegal_service',
+            'beneficiary_id' => $this->paralegal->id,
             'reference_type' => LegalCase::class,
             'status'         => 'pending',
         ]);

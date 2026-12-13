@@ -3,26 +3,29 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreCaseByAgentRequest;
 use App\Http\Resources\LegalCaseResource;
 use App\Http\Resources\UserResource;
 use App\Models\LegalCase;
 use App\Models\User;
+use App\Notifications\CaseStatusUpdated;
 use App\Services\EscrowService;
-use App\Http\Requests\StoreCaseByAgentRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class ParalegalDashboardController extends Controller
 {
     public function __construct(
         protected EscrowService $escrowService,
     ) {}
+
     /**
      * Dapatkan statistik ringkas untuk header Dashboard Paralegal.
-     * 
+     *
      * GET /api/paralegal/dashboard/stats
      */
     public function stats(Request $request): JsonResponse
@@ -43,7 +46,7 @@ class ParalegalDashboardController extends Controller
         $completedCount = LegalCase::where('expert_id', $user->id)
             ->where('status', 'completed')
             ->count();
-        
+
         // Pengecekan test / verifikasi SOP
         $isSopPassed = $user->expertProfile ? $user->expertProfile->is_verified : false;
 
@@ -54,14 +57,14 @@ class ParalegalDashboardController extends Controller
                 'new_cases_count' => $newCasesCount,
                 'reviewing_count' => $reviewingCount,
                 'completed_count' => $completedCount,
-                'is_sop_passed'   => $isSopPassed,
-            ]
+                'is_sop_passed' => $isSopPassed,
+            ],
         ]);
     }
 
     /**
      * Dapatkan daftar kasus untuk Kanban Board (Bisa difilter status).
-     * 
+     *
      * GET /api/paralegal/cases
      */
     public function cases(Request $request): JsonResponse
@@ -74,20 +77,20 @@ class ParalegalDashboardController extends Controller
         if ($request->has('status')) {
             $statusMap = [
                 'need_action' => ['pending', 'assigned'],
-                'reviewing'   => ['in_progress', 'reviewing'],
+                'reviewing' => ['in_progress', 'reviewing'],
             ];
-            
+
             $reqStatus = $request->input('status');
             if (array_key_exists($reqStatus, $statusMap)) {
-                 $query->whereIn('status', $statusMap[$reqStatus]);
+                $query->whereIn('status', $statusMap[$reqStatus]);
             } else {
-                 $query->where('status', $reqStatus);
+                $query->where('status', $reqStatus);
             }
         }
 
         return response()->json([
             'success' => true,
-            'data'    => LegalCaseResource::collection($query->paginate(15))->response()->getData(true)
+            'data' => LegalCaseResource::collection($query->paginate(15))->response()->getData(true),
         ]);
     }
 
@@ -99,12 +102,13 @@ class ParalegalDashboardController extends Controller
     {
         $case = LegalCase::where('id', $id)
             ->where('expert_id', $request->user()->id)
+            ->whereNull('consultation_status')
             ->with(['client', 'documents'])
             ->firstOrFail();
-            
+
         return response()->json([
             'success' => true,
-            'data'    => new LegalCaseResource($case)
+            'data' => new LegalCaseResource($case),
         ]);
     }
 
@@ -126,31 +130,31 @@ class ParalegalDashboardController extends Controller
             ->get()
             ->map(function (User $lawyer): array {
                 return [
-                    'id'                  => $lawyer->id,
-                    'name'                => $lawyer->name,
-                    'specializations'     => $lawyer->expertProfile?->specialization_tags ?? [],
-                    'experience_years'    => $lawyer->expertProfile?->experience_years ?? 0,
-                    'rating'              => $lawyer->expertProfile?->rating ?? 0,
-                    'current_workload'    => $lawyer->expertProfile?->current_workload ?? 0,
+                    'id' => $lawyer->id,
+                    'name' => $lawyer->name,
+                    'specializations' => $lawyer->expertProfile?->specialization_tags ?? [],
+                    'experience_years' => $lawyer->expertProfile?->experience_years ?? 0,
+                    'rating' => $lawyer->expertProfile?->rating ?? 0,
+                    'current_workload' => $lawyer->expertProfile?->current_workload ?? 0,
                 ];
             });
 
         return response()->json([
             'success' => true,
             'message' => 'Daftar pengacara terverifikasi berhasil dimuat.',
-            'data'    => $lawyers,
+            'data' => $lawyers,
         ]);
     }
 
     /**
      * Memperbarui status / memindahkan kartu di Board Kanban
-     * 
+     *
      * POST /api/paralegal/cases/{id}/status
      */
     public function updateStatus(Request $request, $id): JsonResponse
     {
         $request->validate([
-            'status' => ['required', 'string', \Illuminate\Validation\Rule::in([
+            'status' => ['required', 'string', Rule::in([
                 'in_progress', 'reviewing', 'on_hold',
             ])],
         ]);
@@ -158,7 +162,7 @@ class ParalegalDashboardController extends Controller
         $case = LegalCase::findOrFail($id);
 
         Gate::authorize('updateStatus', $case);
-        
+
         $case->status = $request->input('status');
         $case->save();
 
@@ -166,18 +170,18 @@ class ParalegalDashboardController extends Controller
         $case->load('client');
 
         // Notify the client about the status update
-        $case->client->notify(new \App\Notifications\CaseStatusUpdated($case, "Status kasus Anda telah diperbarui menjadi " . strtoupper($case->status) . " oleh " . $request->user()->name));
+        $case->client->notify(new CaseStatusUpdated($case, 'Status kasus Anda telah diperbarui menjadi '.strtoupper($case->status).' oleh '.$request->user()->name));
 
         return response()->json([
             'success' => true,
             'message' => 'Status kasus berhasil diperbarui.',
-            'data'    => new LegalCaseResource($case)
+            'data' => new LegalCaseResource($case),
         ]);
     }
 
     /**
      * Eskalasi kasus ke Advokat / Spesialis.
-     * 
+     *
      * POST /api/paralegal/cases/{id}/escalate
      */
     public function escalate(Request $request, $id): JsonResponse
@@ -198,32 +202,35 @@ class ParalegalDashboardController extends Controller
             })
             ->findOrFail($request->input('lawyer_id'));
 
-        // Ubah status ke escalated, ubah expert_id ke lawyer_id
+        // Ubah status ke escalated, simpan paralegal asal, lalu tugaskan lawyer.
+        // paralegal_id keeps the paralegal's identity (and payment claim) after
+        // expert_id moves to the lawyer.
         $case->update([
-            'status'      => 'escalated',
-            'expert_id'   => $lawyer->id,
+            'status' => 'escalated',
+            'paralegal_id' => $case->expert_id,
+            'expert_id' => $lawyer->id,
             'assigned_at' => now(),
         ]);
 
         // Kirim notifikasi ke Lawyer
-        $lawyer->notify(new \App\Notifications\CaseStatusUpdated($case, "Kasus #{$case->case_number} telah diekskalasi kepada Anda oleh paralegal " . $request->user()->name));
+        $lawyer->notify(new CaseStatusUpdated($case, "Kasus #{$case->case_number} telah diekskalasi kepada Anda oleh paralegal ".$request->user()->name));
 
         // Kirim notifikasi ke Klien
         $case->load('client');
         if ($case->client) {
-            $case->client->notify(new \App\Notifications\CaseStatusUpdated($case, "Kasus Anda telah diekskalasi ke Advokat spesialis " . $lawyer->name . " untuk penanganan lebih lanjut."));
+            $case->client->notify(new CaseStatusUpdated($case, 'Kasus Anda telah diekskalasi ke Advokat spesialis '.$lawyer->name.' untuk penanganan lebih lanjut.'));
         }
 
         return response()->json([
             'success' => true,
             'message' => 'Kasus berhasil diekskalasi ke Advokat.',
-            'data'    => new LegalCaseResource($case->load(['expert.expertProfile', 'client'])),
+            'data' => new LegalCaseResource($case->load(['expert.expertProfile', 'client'])),
         ]);
     }
 
     /**
      * Daftarkan kasus baru atas nama warga desa (Client on behalf / COD).
-     * 
+     *
      * POST /api/paralegal/cases
      */
     public function storeCase(StoreCaseByAgentRequest $request): JsonResponse
@@ -235,74 +242,83 @@ class ParalegalDashboardController extends Controller
 
         try {
             return DB::transaction(function () use ($request, $paralegal, $mappedCategory) {
-                
+
                 // 2. Find or create Client (Shadow Account) using client_phone
                 $phone = trim($request->input('client_phone'));
                 $client = User::where('phone', $phone)->first();
 
-                if (!$client) {
+                if (! $client) {
                     // Generate a random email that doesn't conflict
-                    $email = 'shadow_' . $phone . '_' . Str::random(5) . '@rci-app.id';
-                    
+                    $email = 'shadow_'.$phone.'_'.Str::random(5).'@rci-app.id';
+
                     $client = User::create([
-                        'name'        => $request->input('client_name'),
-                        'phone'       => $phone,
-                        'email'       => $email,
-                        'role'        => 'client',
-                        'password'    => bcrypt(Str::random(16)),
+                        'name' => $request->input('client_name'),
+                        'phone' => $phone,
+                        'email' => $email,
+                        'role' => 'client',
+                        'password' => bcrypt(Str::random(16)),
                     ]);
                     // Set protected fields explicitly (not mass-assignable for security)
                     $client->forceFill(['is_verified' => true, 'is_active' => true])->save();
                 } else {
                     // Consent Gap Protection: Block real accounts from being registered silently
-                    if (!\Illuminate\Support\Str::startsWith($client->email, 'shadow_')) {
+                    if (! Str::startsWith($client->email, 'shadow_')) {
                         throw new \RuntimeException('Nomor HP ini sudah terdaftar sebagai akun riil. Warga harus mendaftar dari aplikasinya sendiri.');
                     }
                 }
 
                 // 3. Create Case
                 $case = LegalCase::create([
-                    'case_number'    => LegalCase::generateCaseNumber(),
-                    'client_id'      => $client->id,
-                    'expert_id'      => $paralegal->id,
-                    'title'          => $request->input('title'),
-                    'description'    => $request->input('description'),
-                    'category'       => $mappedCategory,
-                    'status'         => 'submitted', // awal submitted, akan menjadi active saat funds di-lock
-                    'submitted_at'   => now(),
-                    'assigned_at'    => now(),
+                    'case_number' => LegalCase::generateCaseNumber(),
+                    'client_id' => $client->id,
+                    'expert_id' => $paralegal->id,
+                    'title' => $request->input('title'),
+                    'description' => $request->input('description'),
+                    'category' => $mappedCategory,
+                    'status' => 'submitted', // awal submitted, akan menjadi active saat funds di-lock
+                    'submitted_at' => now(),
+                    'assigned_at' => now(),
                 ]);
-                
+
                 // Bypass cast to boolean
-                \App\Models\LegalCase::where('id', $case->id)->update([
-                    'is_marketplace' => \Illuminate\Support\Facades\DB::raw('false')
+                LegalCase::where('id', $case->id)->update([
+                    'is_marketplace' => DB::raw('false'),
                 ]);
                 $case->refresh();
 
                 // 4. Lock funds in escrow from the PARALEGAL's wallet
                 $amount = (float) $request->input('amount');
-                $this->escrowService->lockFundsForCase($case, $amount, $paralegal);
+                $this->escrowService->lockFundsForCase(
+                    $case,
+                    $amount,
+                    $paralegal,
+                    EscrowService::PURPOSE_PARALEGAL_SERVICE,
+                    $paralegal,
+                );
+
+                // COD cases are funded and assigned in one step.
+                $case->update(['status' => 'active']);
 
                 return response()->json([
                     'success' => true,
                     'message' => 'Kasus warga desa berhasil didaftarkan dan diaktifkan via COD.',
-                    'data'    => [
-                        'case'   => new LegalCaseResource($case->load(['client', 'documents'])),
+                    'data' => [
+                        'case' => new LegalCaseResource($case->load(['client', 'documents'])),
                         'client' => new UserResource($client),
-                    ]
+                    ],
                 ], 201);
             });
         } catch (\RuntimeException $e) {
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage(),
-                'data'    => null,
+                'data' => null,
             ], 422);
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'An unexpected error occurred.',
-                'data'    => null,
+                'data' => null,
             ], 500);
         }
     }
@@ -313,35 +329,35 @@ class ParalegalDashboardController extends Controller
     private function mapCategory(string $category): string
     {
         $map = [
-            'hukum pidana'          => 'criminal',
-            'pidana'                => 'criminal',
-            'criminal'              => 'criminal',
-            'hukum perdata'         => 'general',
-            'perdata'               => 'general',
-            'hukum keluarga'        => 'family',
-            'keluarga'              => 'family',
-            'family'                => 'family',
-            'hukum perusahaan'      => 'corporate',
-            'perusahaan'            => 'corporate',
-            'korporasi'             => 'corporate',
-            'corporate'             => 'corporate',
-            'hukum properti'        => 'property',
-            'properti'              => 'property',
-            'property'              => 'property',
+            'hukum pidana' => 'criminal',
+            'pidana' => 'criminal',
+            'criminal' => 'criminal',
+            'hukum perdata' => 'general',
+            'perdata' => 'general',
+            'hukum keluarga' => 'family',
+            'keluarga' => 'family',
+            'family' => 'family',
+            'hukum perusahaan' => 'corporate',
+            'perusahaan' => 'corporate',
+            'korporasi' => 'corporate',
+            'corporate' => 'corporate',
+            'hukum properti' => 'property',
+            'properti' => 'property',
+            'property' => 'property',
             'hukum ketenagakerjaan' => 'labor',
-            'ketenagakerjaan'       => 'labor',
-            'labor'                 => 'labor',
-            'hukum imigrasi'        => 'immigration',
-            'imigrasi'              => 'immigration',
-            'immigration'           => 'immigration',
+            'ketenagakerjaan' => 'labor',
+            'labor' => 'labor',
+            'hukum imigrasi' => 'immigration',
+            'imigrasi' => 'immigration',
+            'immigration' => 'immigration',
             'hukum kekayaan intelektual' => 'intellectual_property',
-            'kekayaan intelektual'  => 'intellectual_property',
+            'kekayaan intelektual' => 'intellectual_property',
             'intellectual_property' => 'intellectual_property',
-            'hukum pajak'           => 'tax',
-            'pajak'                 => 'tax',
-            'tax'                   => 'tax',
-            'umum'                  => 'general',
-            'general'               => 'general',
+            'hukum pajak' => 'tax',
+            'pajak' => 'tax',
+            'tax' => 'tax',
+            'umum' => 'general',
+            'general' => 'general',
         ];
 
         return $map[strtolower(trim($category))] ?? 'general';

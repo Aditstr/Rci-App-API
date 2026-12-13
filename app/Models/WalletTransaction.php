@@ -15,6 +15,8 @@ class WalletTransaction extends Model
         'wallet_id',
         'amount',
         'type',
+        'purpose',
+        'beneficiary_id',
         'reference_id',
         'reference_type',
         'status',

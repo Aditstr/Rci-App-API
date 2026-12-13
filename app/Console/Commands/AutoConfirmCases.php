@@ -40,27 +40,36 @@ class AutoConfirmCases extends Command
         $count = 0;
 
         foreach ($cases as $case) {
-            $case->update([
-                'status'              => 'completed',
-                'completed_at'        => now(),
-                'client_confirmed_at' => now(),
-            ]);
-
             try {
-                $escrowService->releaseFunds($case);
+                \Illuminate\Support\Facades\DB::transaction(function () use ($case, $escrowService): void {
+                    $locked = LegalCase::whereKey($case->getKey())->lockForUpdate()->firstOrFail();
 
-                // Notify the expert about completion + payment
-                $case->load('expert');
-                if ($case->expert) {
-                    $case->expert->notify(new CaseStatusUpdated(
-                        $case,
-                        "Klien (secara otomatis) telah mengkonfirmasi penyelesaian kasus #{$case->case_number}. Dana telah dicairkan ke wallet Anda."
-                    ));
-                }
-                
+                    if ($locked->status !== 'awaiting_confirmation') {
+                        return;
+                    }
+
+                    $locked->update([
+                        'status'              => 'completed',
+                        'completed_at'        => now(),
+                        'client_confirmed_at' => now(),
+                    ]);
+
+                    $escrowService->releaseFunds($locked);
+
+                    // Notify the expert about completion + payment
+                    $locked->load('expert');
+                    if ($locked->expert) {
+                        $locked->expert->notify(new CaseStatusUpdated(
+                            $locked,
+                            "Klien (secara otomatis) telah mengkonfirmasi penyelesaian kasus #{$locked->case_number}. Dana telah dicairkan ke wallet Anda."
+                        ));
+                    }
+                });
+
                 $this->info("Case #{$case->case_number} confirmed automatically.");
                 $count++;
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
+                // The transaction rolled back, so the case stays awaiting_confirmation.
                 $this->error("Failed to release funds for case #{$case->case_number}: " . $e->getMessage());
             }
         }

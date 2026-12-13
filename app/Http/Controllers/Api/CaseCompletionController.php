@@ -75,8 +75,11 @@ class CaseCompletionController extends Controller
      * Client confirms the case is completed satisfactorily.
      * This triggers:
      *  - Case status → 'completed'
-     *  - Escrow release (90% to expert, 10% platform fee)
+     *  - Escrow release, per hold purpose
      *  - Notifications to expert
+     *
+     * Status and payout commit together: a failed release leaves the case in
+     * 'awaiting_confirmation' so it can be retried.
      *
      * POST /api/v1/cases/{id}/confirm-completion
      */
@@ -86,31 +89,35 @@ class CaseCompletionController extends Controller
 
         Gate::authorize('confirmCompletion', $case);
 
-        // Finalize the case
-        $case->update([
-            'status'              => 'completed',
-            'completed_at'        => now(),
-            'client_confirmed_at' => now(),
-        ]);
-
-        // Release escrow funds (90% expert, 10% platform)
         try {
-            $this->escrowService->releaseFunds($case);
+            \Illuminate\Support\Facades\DB::transaction(function () use ($case) {
+                $locked = LegalCase::whereKey($case->getKey())->lockForUpdate()->firstOrFail();
+
+                if (! $locked->isAwaitingConfirmation()) {
+                    throw new \RuntimeException('Kasus ini tidak sedang menunggu konfirmasi klien.');
+                }
+
+                $locked->update([
+                    'status'              => 'completed',
+                    'completed_at'        => now(),
+                    'client_confirmed_at' => now(),
+                ]);
+
+                $this->escrowService->releaseFunds($locked);
+            });
         } catch (\RuntimeException $e) {
-            // Log the escrow failure but don't rollback the completion
-            // Admin can manually release funds from the panel
             \Illuminate\Support\Facades\Log::error(
                 "Escrow release gagal untuk kasus #{$case->case_number}: " . $e->getMessage()
             );
 
-            // Notify admin about the escrow failure
             return response()->json([
-                'success' => true,
-                'message' => 'Kasus dikonfirmasi selesai. Catatan: Pencairan dana memerlukan tindakan admin.',
-                'data'    => new LegalCaseResource($case->load(['client', 'expert.expertProfile'])),
-                'warning' => 'Escrow release memerlukan tindakan manual dari admin.',
-            ]);
+                'success' => false,
+                'message' => 'Kasus belum dapat diselesaikan karena dana escrow gagal dicairkan. Silakan hubungi admin.',
+                'data'    => null,
+            ], 422);
         }
+
+        $case->refresh();
 
         // Notify the expert about completion + payment
         $case->load('expert');
@@ -199,12 +206,38 @@ class CaseCompletionController extends Controller
 
         Gate::authorize('cancelCase', $case);
 
-        // Update status to cancelled — this triggers the model observer
-        // which automatically calls EscrowService::refundEscrow()
-        $case->update([
-            'status'              => 'cancelled',
-            'cancellation_reason' => $request->input('cancellation_reason', 'Dibatalkan oleh klien.'),
-        ]);
+        $refunded = false;
+
+        try {
+            // Status change and refund commit together. The model observer
+            // refunds every pending hold for this case.
+            \Illuminate\Support\Facades\DB::transaction(function () use ($case, $request, &$refunded) {
+                $locked = LegalCase::whereKey($case->getKey())->lockForUpdate()->firstOrFail();
+
+                $refunded = \App\Models\WalletTransaction::where('type', 'escrow_hold')
+                    ->where('status', 'pending')
+                    ->where('reference_type', LegalCase::class)
+                    ->where('reference_id', $locked->id)
+                    ->exists();
+
+                $locked->update([
+                    'status'              => 'cancelled',
+                    'cancellation_reason' => $request->input('cancellation_reason', 'Dibatalkan oleh klien.'),
+                ]);
+            });
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error(
+                "Pembatalan kasus #{$case->case_number} gagal: " . $e->getMessage()
+            );
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Kasus gagal dibatalkan. Silakan coba lagi atau hubungi admin.',
+                'data'    => null,
+            ], 500);
+        }
+
+        $case->refresh();
 
         // Notify the expert if assigned
         $case->load('expert');
@@ -218,7 +251,8 @@ class CaseCompletionController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Kasus berhasil dibatalkan.' . ($case->proposed_fee ? ' Dana escrow telah dikembalikan.' : ''),
+            'message' => 'Kasus berhasil dibatalkan.'
+                . ($refunded ? ' Dana escrow yang tertahan telah dikembalikan ke dompet Anda.' : ''),
             'data'    => new LegalCaseResource($case),
         ]);
     }

@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class LegalCase extends Model
@@ -17,10 +19,21 @@ class LegalCase extends Model
      */
     protected $table = 'cases';
 
+    public const CONSULTATION_QUEUED = 'queued';
+
+    public const CONSULTATION_ASSIGNED = 'assigned';
+
+    public const CONSULTATION_IN_PROGRESS = 'in_progress';
+
+    public const CONSULTATION_COMPLETED = 'completed';
+
+    public const CONSULTATION_CANCELLED = 'cancelled';
+
     protected $fillable = [
         'case_number',
         'client_id',
         'expert_id',
+        'paralegal_id',
         'title',
         'description',
         'category',
@@ -58,6 +71,10 @@ class LegalCase extends Model
             'proposed_fee' => 'decimal:2',
             'expert_completed_at' => 'datetime',
             'client_confirmed_at' => 'datetime',
+            'consultation_status' => 'string',
+            'consultation_started_at' => 'datetime',
+            'consultation_completed_at' => 'datetime',
+            'consultation_consent_at' => 'datetime',
         ];
     }
 
@@ -135,6 +152,47 @@ class LegalCase extends Model
     public function caseMatches(): HasMany
     {
         return $this->hasMany(CaseMatch::class, 'case_id');
+    }
+
+    /**
+     * Every consultation assignment, including released ones.
+     */
+    public function consultationAssignments(): HasMany
+    {
+        return $this->hasMany(ConsultationAssignment::class, 'case_id');
+    }
+
+    /**
+     * The assignment currently holding this case, if any.
+     */
+    public function activeConsultationAssignment(): HasOne
+    {
+        return $this->hasOne(ConsultationAssignment::class, 'active_case_id');
+    }
+
+    public function serviceEngagements(): HasMany
+    {
+        return $this->hasMany(ServiceEngagement::class, 'case_id');
+    }
+
+    public function servicePayments(): HasMany
+    {
+        return $this->hasMany(ServicePayment::class, 'case_id');
+    }
+
+    public function commissionItems(): HasMany
+    {
+        return $this->hasMany(CommissionItem::class, 'case_id');
+    }
+
+    public function escrowReconciliationItems(): HasMany
+    {
+        return $this->hasMany(EscrowReconciliationItem::class, 'case_id');
+    }
+
+    public function auditEvents(): MorphMany
+    {
+        return $this->morphMany(AuditEvent::class, 'subject');
     }
 
     // ──────────────────────────────────────────────

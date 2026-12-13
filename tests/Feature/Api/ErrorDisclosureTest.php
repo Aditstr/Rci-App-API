@@ -5,11 +5,9 @@ namespace Tests\Feature\Api;
 use App\Models\ExpertProfile;
 use App\Models\LegalCase;
 use App\Models\User;
-use App\Models\Wallet;
-use App\Services\EscrowService;
 use Illuminate\Contracts\Notifications\Dispatcher;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class ErrorDisclosureTest extends TestCase
@@ -21,18 +19,9 @@ class ErrorDisclosureTest extends TestCase
     public function test_case_store_does_not_expose_exception_details(): void
     {
         $client = User::factory()->create(['role' => 'client']);
-        Wallet::create(['user_id' => $client->id, 'balance' => 500000]);
 
-        $this->mock(EscrowService::class, function ($mock) {
-            $mock->shouldReceive('lockFundsForCase')
-                ->once()
-                ->andThrow(new QueryException(
-                    'sqlite',
-                    'insert into "wallet_transactions" (reference) values (?)',
-                    [self::INTERNAL_MARKER],
-                    new \Exception(self::INTERNAL_MARKER)
-                ));
-        });
+        // Force a database failure: the case insert now hits a missing table.
+        Schema::drop('cases');
 
         $response = $this->actingAs($client)->postJson('/api/v1/cases', [
             'title'       => 'Sengketa tanah warisan',

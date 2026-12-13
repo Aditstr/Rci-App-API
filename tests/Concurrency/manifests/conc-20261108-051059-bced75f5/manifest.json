@@ -1,0 +1,31 @@
+{
+    "run_id": "conc-20261108-051059-bced75f5",
+    "created_at": "2026-11-08T05:10:59+00:00",
+    "buckets": {
+        "users": [
+            1,
+            2,
+            3
+        ],
+        "subscriptions": [
+            1
+        ],
+        "expert_profiles": [
+            1,
+            2
+        ],
+        "cases": [
+            1
+        ]
+    },
+    "meta": {
+        "scenario": "accept_race",
+        "order": "ab",
+        "case": {
+            "id": 1,
+            "public_ref": "e5265a64-8c68-4416-b119-2090953b77a8",
+            "case_number": "RCI-20261108-00001",
+            "marker": "CONCURRENCY-conc-20261108-051059-bced75f5"
+        }
+    }
+}

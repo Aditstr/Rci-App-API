@@ -12,6 +12,7 @@ use App\Services\AiService;
 use App\Services\EscrowService;
 use App\Services\MembershipConfig;
 use App\Services\SubscriptionService;
+use App\Support\ConsultationConsent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -232,6 +233,7 @@ class RciApiController extends Controller
                 ],
                 'usage'        => $this->aiQuota->snapshot($user),
                 'can_purchase' => $user->role === 'client',
+                'consultation_consent_version' => ConsultationConsent::VERSION,
             ],
         ]);
     }
@@ -295,10 +297,20 @@ class RciApiController extends Controller
             // Security: Ensure the authenticated user is the owner of this case
             Gate::authorize('view', $case);
 
+            $case->load('expert');
+
             $transaction = $this->escrowService->lockFundsForCase(
                 $case,
                 (float) $request->amount,
+                null,
+                $case->expert?->role === 'lawyer'
+                    ? EscrowService::PURPOSE_LAWYER_FEE
+                    : EscrowService::PURPOSE_PARALEGAL_SERVICE,
+                $case->expert,
             );
+
+            // The hold no longer changes case status, so the caller does.
+            $case->update(['status' => 'active']);
 
             return response()->json([
                 'success' => true,

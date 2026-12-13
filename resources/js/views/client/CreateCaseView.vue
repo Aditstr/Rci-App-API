@@ -16,7 +16,6 @@ import {
     Loader2,
     AlertCircle,
     CheckCircle2,
-    Wallet,
     Info,
     ChevronDown
 } from 'lucide-vue-next';
@@ -83,8 +82,6 @@ const handleSubmit = async () => {
         if (err.response?.status === 422) {
             fieldErrors.value = err.response.data.errors || {};
             error.value = err.response.data.message || 'Data formulir tidak valid.';
-        } else if (err.response?.status === 400) {
-            error.value = err.response.data.message || 'Saldo tidak mencukupi.';
         } else {
             error.value = err.response?.data?.message || 'Gagal mengajukan kasus. Silakan coba lagi.';
         }
@@ -116,14 +113,6 @@ const handleSubmit = async () => {
                     Deskripsikan permasalahan hukum Anda. Paralegal terverifikasi akan meninjau dan menangani kasus ini.
                 </p>
             </div>
-
-            <!-- Fee Notice -->
-            <Alert class="bg-amber-50 border-amber-200">
-                <Wallet class="w-4 h-4 text-amber-600" />
-                <AlertDescription class="text-amber-800 text-sm">
-                    <strong>Biaya pendaftaran: Rp 20.000</strong> — akan dipotong otomatis dari saldo dompet RCI Anda sebagai dana escrow terlindungi.
-                </AlertDescription>
-            </Alert>
 
             <!-- Error Alert -->
             <Alert v-if="error" variant="destructive">
@@ -241,7 +230,7 @@ const handleSubmit = async () => {
                             >
                                 <Loader2 v-if="submitting" class="w-4 h-4 animate-spin" />
                                 <Send v-else class="w-4 h-4" />
-                                {{ submitting ? 'Mengirim...' : 'Ajukan Kasus (Rp 20.000)' }}
+                                {{ submitting ? 'Mengirim...' : 'Ajukan Kasus' }}
                             </Button>
                             <Button
                                 type="button"

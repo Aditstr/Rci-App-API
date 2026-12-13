@@ -20,7 +20,7 @@ class NotificationController extends Controller
     {
         $user = $request->user();
         
-        $query = $user->notifications();
+        $query = $user->notifications()->latest();
 
         if ($request->boolean('unread')) {
             $query->unread();

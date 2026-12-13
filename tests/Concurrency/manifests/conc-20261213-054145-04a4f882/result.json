@@ -1,0 +1,1142 @@
+{
+    "run_id": "conc-20261213-054145-04a4f882",
+    "scenario": "accept_race",
+    "order": "ab",
+    "generated_at": "2026-12-13T05:42:25+00:00",
+    "verdict": {
+        "status": "INCONCLUSIVE",
+        "checks": [
+            {
+                "name": "kedua worker terdeteksi menunggu row lock secara bersamaan",
+                "ok": false,
+                "actual": {
+                    "overlap": {
+                        "conclusive": false,
+                        "evidence": {
+                            "a": {
+                                "role": "a",
+                                "pid": 5692,
+                                "db_pid": 5692,
+                                "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_a",
+                                "state": "active",
+                                "wait_event_type": "Lock",
+                                "wait_event": "transactionid",
+                                "backend_xid": null,
+                                "xact_start": "2026-12-13 12:41:54.040603+07",
+                                "query_start": "2026-12-13 12:41:54.049667+07",
+                                "state_change": "2026-12-13 12:41:54.049667+07",
+                                "blockers": [
+                                    15280
+                                ],
+                                "coordinator_pid": 15280,
+                                "lock_classification": "row_lock",
+                                "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                                "first_seen_at": 1797140514.762372
+                            }
+                        },
+                        "discarded_evidence": [
+                            {
+                                "role": "b",
+                                "db_pid": 11204,
+                                "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_b",
+                                "wait_event_type": "Client",
+                                "wait_event": "ClientRead",
+                                "backend_xid": null,
+                                "xact_start": null,
+                                "query_start": "2026-12-13 12:41:54.76021+07",
+                                "state_change": "2026-12-13 12:41:54.760238+07",
+                                "blockers": [],
+                                "lock_classification": "other_lock",
+                                "query": "DEALLOCATE pdo_stmt_00000005",
+                                "rejected_reason": "state bukan active",
+                                "occurrences": 1
+                            },
+                            {
+                                "role": "b",
+                                "db_pid": 11204,
+                                "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_b",
+                                "wait_event_type": "Client",
+                                "wait_event": "ClientRead",
+                                "backend_xid": null,
+                                "xact_start": null,
+                                "query_start": "2026-12-13 12:41:54.79045+07",
+                                "state_change": "2026-12-13 12:41:54.790488+07",
+                                "blockers": [],
+                                "lock_classification": "other_lock",
+                                "query": "DEALLOCATE pdo_stmt_00000007",
+                                "rejected_reason": "state bukan active",
+                                "occurrences": 1
+                            },
+                            {
+                                "role": "b",
+                                "db_pid": 11204,
+                                "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_b",
+                                "wait_event_type": "Lock",
+                                "wait_event": "tuple",
+                                "backend_xid": null,
+                                "xact_start": "2026-12-13 12:41:54.843518+07",
+                                "query_start": "2026-12-13 12:41:54.851889+07",
+                                "state_change": "2026-12-13 12:41:54.85189+07",
+                                "blockers": [
+                                    5692
+                                ],
+                                "lock_classification": "row_lock",
+                                "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                                "rejected_reason": "pg_blocking_pids tidak memuat PID coordinator",
+                                "occurrences": 483
+                            }
+                        ],
+                        "elapsed_ms": 30036,
+                        "missing": [
+                            "b"
+                        ],
+                        "coordinator_pid": 15280
+                    },
+                    "activity": {
+                        "final_gate": [
+                            {
+                                "pid": 5692,
+                                "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_a",
+                                "usename": "rci_staging_user",
+                                "state": "active",
+                                "wait_event_type": "Lock",
+                                "wait_event": "transactionid",
+                                "backend_xid": null,
+                                "xact_start": "2026-12-13 12:41:54.040603+07",
+                                "query_start": "2026-12-13 12:41:54.049667+07",
+                                "state_change": "2026-12-13 12:41:54.049667+07",
+                                "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                                "blockers": "{15280}"
+                            },
+                            {
+                                "pid": 11204,
+                                "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_b",
+                                "usename": "rci_staging_user",
+                                "state": "active",
+                                "wait_event_type": "Lock",
+                                "wait_event": "tuple",
+                                "backend_xid": null,
+                                "xact_start": "2026-12-13 12:41:54.843518+07",
+                                "query_start": "2026-12-13 12:41:54.851889+07",
+                                "state_change": "2026-12-13 12:41:54.85189+07",
+                                "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                                "blockers": "{5692}"
+                            },
+                            {
+                                "pid": 15280,
+                                "application_name": "rci_conc_conc_20261213_054145_04a4f882_gate",
+                                "usename": "rci_staging_user",
+                                "state": "active",
+                                "wait_event_type": null,
+                                "wait_event": null,
+                                "backend_xid": "5816",
+                                "xact_start": "2026-12-13 12:41:49.091102+07",
+                                "query_start": "2026-12-13 12:42:24.798189+07",
+                                "state_change": "2026-12-13 12:42:24.79819+07",
+                                "query": "SELECT pid,\n                    application_name,\n                    usename,\n                    state,\n                    wait_event_type,\n                    wait_event,\n                    backend_xid::text AS backend_xid,\n                    xact_start,\n                    query_start,\n                    state_change,\n                    query,\n                    pg_blocking_pids(pid) AS blockers\n             FROM pg_stat_activity\n             WHERE datname = current_database()\n             ORDER BY pid",
+                                "blockers": "{}"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "overlap": {
+        "conclusive": false,
+        "evidence": {
+            "a": {
+                "role": "a",
+                "pid": 5692,
+                "db_pid": 5692,
+                "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_a",
+                "state": "active",
+                "wait_event_type": "Lock",
+                "wait_event": "transactionid",
+                "backend_xid": null,
+                "xact_start": "2026-12-13 12:41:54.040603+07",
+                "query_start": "2026-12-13 12:41:54.049667+07",
+                "state_change": "2026-12-13 12:41:54.049667+07",
+                "blockers": [
+                    15280
+                ],
+                "coordinator_pid": 15280,
+                "lock_classification": "row_lock",
+                "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                "first_seen_at": 1797140514.762372
+            }
+        },
+        "discarded_evidence": [
+            {
+                "role": "b",
+                "db_pid": 11204,
+                "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_b",
+                "wait_event_type": "Client",
+                "wait_event": "ClientRead",
+                "backend_xid": null,
+                "xact_start": null,
+                "query_start": "2026-12-13 12:41:54.76021+07",
+                "state_change": "2026-12-13 12:41:54.760238+07",
+                "blockers": [],
+                "lock_classification": "other_lock",
+                "query": "DEALLOCATE pdo_stmt_00000005",
+                "rejected_reason": "state bukan active",
+                "occurrences": 1
+            },
+            {
+                "role": "b",
+                "db_pid": 11204,
+                "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_b",
+                "wait_event_type": "Client",
+                "wait_event": "ClientRead",
+                "backend_xid": null,
+                "xact_start": null,
+                "query_start": "2026-12-13 12:41:54.79045+07",
+                "state_change": "2026-12-13 12:41:54.790488+07",
+                "blockers": [],
+                "lock_classification": "other_lock",
+                "query": "DEALLOCATE pdo_stmt_00000007",
+                "rejected_reason": "state bukan active",
+                "occurrences": 1
+            },
+            {
+                "role": "b",
+                "db_pid": 11204,
+                "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_b",
+                "wait_event_type": "Lock",
+                "wait_event": "tuple",
+                "backend_xid": null,
+                "xact_start": "2026-12-13 12:41:54.843518+07",
+                "query_start": "2026-12-13 12:41:54.851889+07",
+                "state_change": "2026-12-13 12:41:54.85189+07",
+                "blockers": [
+                    5692
+                ],
+                "lock_classification": "row_lock",
+                "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                "rejected_reason": "pg_blocking_pids tidak memuat PID coordinator",
+                "occurrences": 483
+            }
+        ],
+        "elapsed_ms": 30036,
+        "missing": [
+            "b"
+        ],
+        "coordinator_pid": 15280
+    },
+    "wait_seconds": [],
+    "workers": {
+        "a": {
+            "plan": {
+                "action": "accept",
+                "actor": "paralegal_a"
+            },
+            "actor_id": 11,
+            "ready": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-054145-04a4f882\\worker-a.ready.json",
+            "result_file": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-054145-04a4f882\\worker-a.result.json",
+            "stdout": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-054145-04a4f882\\worker-a.stdout.log",
+            "stderr": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-054145-04a4f882\\worker-a.stderr.log",
+            "phase_file": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-054145-04a4f882\\worker-a.phase.log",
+            "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_a",
+            "ready_data": {
+                "pid": 5548,
+                "db_pid": 5692,
+                "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_a",
+                "ready_at": 1797140510.541302
+            },
+            "result": null,
+            "phase_log": [
+                "{\"at\":\"2026-12-13T05:41:49+00:00\",\"phase\":\"bootstrap\",\"context\":[]}",
+                "{\"at\":\"2026-12-13T05:41:49+00:00\",\"phase\":\"guard\",\"context\":[]}",
+                "{\"at\":\"2026-12-13T05:41:50+00:00\",\"phase\":\"database_connection\",\"context\":[]}",
+                "{\"at\":\"2026-12-13T05:41:50+00:00\",\"phase\":\"application_name_set\",\"context\":{\"application_name\":\"rci_conc_conc_20261213_054145_04a4f882_worker_a\",\"db_pid\":5692}}",
+                "{\"at\":\"2026-12-13T05:41:50+00:00\",\"phase\":\"ready\",\"context\":{\"ready_at\":1797140510.54183}}",
+                "{\"at\":\"2026-12-13T05:41:50+00:00\",\"phase\":\"advisory_wait\",\"context\":{\"gate_key\":218684372}}",
+                "{\"at\":\"2026-12-13T05:41:50+00:00\",\"phase\":\"advisory_acquired\",\"context\":{\"gate_key\":218684372}}",
+                "{\"at\":\"2026-12-13T05:41:52+00:00\",\"phase\":\"request_start\",\"context\":{\"action\":\"accept\",\"uri\":\"/api/v1/paralegal/consultations/queue/42470b8d-904a-42cc-ad87-e8e0e6e61165/accept\"}}"
+            ]
+        },
+        "b": {
+            "plan": {
+                "action": "accept",
+                "actor": "paralegal_b"
+            },
+            "actor_id": 12,
+            "ready": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-054145-04a4f882\\worker-b.ready.json",
+            "result_file": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-054145-04a4f882\\worker-b.result.json",
+            "stdout": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-054145-04a4f882\\worker-b.stdout.log",
+            "stderr": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-054145-04a4f882\\worker-b.stderr.log",
+            "phase_file": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-054145-04a4f882\\worker-b.phase.log",
+            "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_b",
+            "ready_data": {
+                "pid": 12056,
+                "db_pid": 11204,
+                "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_b",
+                "ready_at": 1797140514.749492
+            },
+            "result": null,
+            "phase_log": [
+                "{\"at\":\"2026-12-13T05:41:54+00:00\",\"phase\":\"bootstrap\",\"context\":[]}",
+                "{\"at\":\"2026-12-13T05:41:54+00:00\",\"phase\":\"guard\",\"context\":[]}",
+                "{\"at\":\"2026-12-13T05:41:54+00:00\",\"phase\":\"database_connection\",\"context\":[]}",
+                "{\"at\":\"2026-12-13T05:41:54+00:00\",\"phase\":\"application_name_set\",\"context\":{\"application_name\":\"rci_conc_conc_20261213_054145_04a4f882_worker_b\",\"db_pid\":11204}}",
+                "{\"at\":\"2026-12-13T05:41:54+00:00\",\"phase\":\"ready\",\"context\":{\"ready_at\":1797140514.749898}}",
+                "{\"at\":\"2026-12-13T05:41:54+00:00\",\"phase\":\"advisory_wait\",\"context\":{\"gate_key\":2483128942}}",
+                "{\"at\":\"2026-12-13T05:41:54+00:00\",\"phase\":\"advisory_acquired\",\"context\":{\"gate_key\":2483128942}}",
+                "{\"at\":\"2026-12-13T05:41:54+00:00\",\"phase\":\"request_start\",\"context\":{\"action\":\"accept\",\"uri\":\"/api/v1/paralegal/consultations/queue/42470b8d-904a-42cc-ad87-e8e0e6e61165/accept\"}}"
+            ]
+        }
+    },
+    "snapshot": null,
+    "cleanup": {
+        "ok": true,
+        "tables": {
+            "compliance_flags": {
+                "expected": 0,
+                "deleted": 0,
+                "remaining": 0
+            },
+            "audit_events": {
+                "expected": 0,
+                "deleted": 0,
+                "remaining": 0
+            },
+            "chat_messages": {
+                "expected": 0,
+                "deleted": 0,
+                "remaining": 0
+            },
+            "consultation_honoraria": {
+                "expected": 0,
+                "deleted": 0,
+                "remaining": 0
+            },
+            "consultation_assignments": {
+                "expected": 0,
+                "deleted": 0,
+                "remaining": 0
+            },
+            "cases": {
+                "expected": 1,
+                "deleted": 1,
+                "remaining": 0
+            },
+            "subscriptions": {
+                "expected": 1,
+                "deleted": 1,
+                "remaining": 0
+            },
+            "expert_profiles": {
+                "expected": 2,
+                "deleted": 2,
+                "remaining": 0
+            },
+            "personal_access_tokens": {
+                "expected": 0,
+                "deleted": 0,
+                "remaining": 0
+            },
+            "users": {
+                "expected": 3,
+                "deleted": 3,
+                "remaining": 0
+            }
+        },
+        "remaining": [],
+        "delete_failures": []
+    },
+    "process_status": {
+        "a": {
+            "role": "a",
+            "pid": 5548,
+            "db_pid": 5692,
+            "ready_at": 1797140510.541302,
+            "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_a",
+            "captured_at": "2026-12-13T05:42:24+00:00",
+            "running": true,
+            "exitcode": -1,
+            "signaled": false,
+            "termsig": 0,
+            "stopped": false,
+            "last_phase": "request_start",
+            "seen_in_pg_stat_activity": true,
+            "diagnostic": null
+        },
+        "b": {
+            "role": "b",
+            "pid": 12056,
+            "db_pid": 11204,
+            "ready_at": 1797140514.749492,
+            "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_b",
+            "captured_at": "2026-12-13T05:42:24+00:00",
+            "running": true,
+            "exitcode": -1,
+            "signaled": false,
+            "termsig": 0,
+            "stopped": false,
+            "last_phase": "request_start",
+            "seen_in_pg_stat_activity": true,
+            "diagnostic": null
+        }
+    },
+    "fatal": null,
+    "exception": null,
+    "diagnostic": {
+        "conclusive": false,
+        "evidence": {
+            "a": {
+                "role": "a",
+                "pid": 5692,
+                "db_pid": 5692,
+                "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_a",
+                "state": "active",
+                "wait_event_type": "Lock",
+                "wait_event": "transactionid",
+                "backend_xid": null,
+                "xact_start": "2026-12-13 12:41:54.040603+07",
+                "query_start": "2026-12-13 12:41:54.049667+07",
+                "state_change": "2026-12-13 12:41:54.049667+07",
+                "blockers": [
+                    15280
+                ],
+                "coordinator_pid": 15280,
+                "lock_classification": "row_lock",
+                "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                "first_seen_at": 1797140514.762372
+            }
+        },
+        "discarded_evidence": [
+            {
+                "role": "b",
+                "db_pid": 11204,
+                "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_b",
+                "wait_event_type": "Client",
+                "wait_event": "ClientRead",
+                "backend_xid": null,
+                "xact_start": null,
+                "query_start": "2026-12-13 12:41:54.76021+07",
+                "state_change": "2026-12-13 12:41:54.760238+07",
+                "blockers": [],
+                "lock_classification": "other_lock",
+                "query": "DEALLOCATE pdo_stmt_00000005",
+                "rejected_reason": "state bukan active",
+                "occurrences": 1
+            },
+            {
+                "role": "b",
+                "db_pid": 11204,
+                "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_b",
+                "wait_event_type": "Client",
+                "wait_event": "ClientRead",
+                "backend_xid": null,
+                "xact_start": null,
+                "query_start": "2026-12-13 12:41:54.79045+07",
+                "state_change": "2026-12-13 12:41:54.790488+07",
+                "blockers": [],
+                "lock_classification": "other_lock",
+                "query": "DEALLOCATE pdo_stmt_00000007",
+                "rejected_reason": "state bukan active",
+                "occurrences": 1
+            },
+            {
+                "role": "b",
+                "db_pid": 11204,
+                "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_b",
+                "wait_event_type": "Lock",
+                "wait_event": "tuple",
+                "backend_xid": null,
+                "xact_start": "2026-12-13 12:41:54.843518+07",
+                "query_start": "2026-12-13 12:41:54.851889+07",
+                "state_change": "2026-12-13 12:41:54.85189+07",
+                "blockers": [
+                    5692
+                ],
+                "lock_classification": "row_lock",
+                "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                "rejected_reason": "pg_blocking_pids tidak memuat PID coordinator",
+                "occurrences": 483
+            }
+        ],
+        "elapsed_ms": 30036,
+        "missing": [
+            "b"
+        ],
+        "coordinator_pid": 15280
+    },
+    "activity": {
+        "final_gate": [
+            {
+                "pid": 5692,
+                "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_a",
+                "usename": "rci_staging_user",
+                "state": "active",
+                "wait_event_type": "Lock",
+                "wait_event": "transactionid",
+                "backend_xid": null,
+                "xact_start": "2026-12-13 12:41:54.040603+07",
+                "query_start": "2026-12-13 12:41:54.049667+07",
+                "state_change": "2026-12-13 12:41:54.049667+07",
+                "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                "blockers": "{15280}"
+            },
+            {
+                "pid": 11204,
+                "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_b",
+                "usename": "rci_staging_user",
+                "state": "active",
+                "wait_event_type": "Lock",
+                "wait_event": "tuple",
+                "backend_xid": null,
+                "xact_start": "2026-12-13 12:41:54.843518+07",
+                "query_start": "2026-12-13 12:41:54.851889+07",
+                "state_change": "2026-12-13 12:41:54.85189+07",
+                "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                "blockers": "{5692}"
+            },
+            {
+                "pid": 15280,
+                "application_name": "rci_conc_conc_20261213_054145_04a4f882_gate",
+                "usename": "rci_staging_user",
+                "state": "active",
+                "wait_event_type": null,
+                "wait_event": null,
+                "backend_xid": "5816",
+                "xact_start": "2026-12-13 12:41:49.091102+07",
+                "query_start": "2026-12-13 12:42:24.798189+07",
+                "state_change": "2026-12-13 12:42:24.79819+07",
+                "query": "SELECT pid,\n                    application_name,\n                    usename,\n                    state,\n                    wait_event_type,\n                    wait_event,\n                    backend_xid::text AS backend_xid,\n                    xact_start,\n                    query_start,\n                    state_change,\n                    query,\n                    pg_blocking_pids(pid) AS blockers\n             FROM pg_stat_activity\n             WHERE datname = current_database()\n             ORDER BY pid",
+                "blockers": "{}"
+            }
+        ]
+    },
+    "diagnostics": {
+        "fixture_transaction": {
+            "connection": "pgsql",
+            "database": "rci_staging",
+            "transaction_level": 0,
+            "captured_at": "2026-12-13T05:41:49+00:00"
+        },
+        "coordinator_xid": "5816",
+        "ready": {
+            "a": true,
+            "b": true
+        },
+        "first_wait": {
+            "a": {
+                "conclusive": true,
+                "evidence": {
+                    "a": {
+                        "role": "a",
+                        "pid": 5692,
+                        "db_pid": 5692,
+                        "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_a",
+                        "state": "active",
+                        "wait_event_type": "Lock",
+                        "wait_event": "transactionid",
+                        "backend_xid": null,
+                        "xact_start": "2026-12-13 12:41:54.040603+07",
+                        "query_start": "2026-12-13 12:41:54.049667+07",
+                        "state_change": "2026-12-13 12:41:54.049667+07",
+                        "blockers": [
+                            15280
+                        ],
+                        "coordinator_pid": 15280,
+                        "lock_classification": "row_lock",
+                        "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                        "first_seen_at": 1797140514.056371
+                    }
+                },
+                "discarded_evidence": [
+                    {
+                        "role": "a",
+                        "db_pid": 5692,
+                        "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_a",
+                        "wait_event_type": null,
+                        "wait_event": null,
+                        "backend_xid": null,
+                        "xact_start": "2026-12-13 12:41:50.572924+07",
+                        "query_start": "2026-12-13 12:41:50.572924+07",
+                        "state_change": "2026-12-13 12:41:50.572926+07",
+                        "blockers": [],
+                        "lock_classification": "other_lock",
+                        "query": "select * from \"users\" where \"users\".\"id\" = $1 limit 1",
+                        "rejected_reason": "wait_event_type bukan Lock",
+                        "occurrences": 1
+                    },
+                    {
+                        "role": "a",
+                        "db_pid": 5692,
+                        "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_a",
+                        "wait_event_type": "Client",
+                        "wait_event": "ClientRead",
+                        "backend_xid": null,
+                        "xact_start": null,
+                        "query_start": "2026-12-13 12:41:50.578751+07",
+                        "state_change": "2026-12-13 12:41:50.578792+07",
+                        "blockers": [],
+                        "lock_classification": "other_lock",
+                        "query": "DEALLOCATE pdo_stmt_00000007",
+                        "rejected_reason": "state bukan active",
+                        "occurrences": 55
+                    },
+                    {
+                        "role": "a",
+                        "db_pid": 5692,
+                        "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_a",
+                        "wait_event_type": "Client",
+                        "wait_event": "ClientRead",
+                        "backend_xid": null,
+                        "xact_start": null,
+                        "query_start": "2026-12-13 12:41:53.979908+07",
+                        "state_change": "2026-12-13 12:41:53.979933+07",
+                        "blockers": [],
+                        "lock_classification": "other_lock",
+                        "query": "DEALLOCATE pdo_stmt_00000008",
+                        "rejected_reason": "state bukan active",
+                        "occurrences": 1
+                    }
+                ],
+                "elapsed_ms": 3507,
+                "missing": [],
+                "coordinator_pid": 15280
+            }
+        },
+        "final_wait": {
+            "conclusive": false,
+            "evidence": {
+                "a": {
+                    "role": "a",
+                    "pid": 5692,
+                    "db_pid": 5692,
+                    "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_a",
+                    "state": "active",
+                    "wait_event_type": "Lock",
+                    "wait_event": "transactionid",
+                    "backend_xid": null,
+                    "xact_start": "2026-12-13 12:41:54.040603+07",
+                    "query_start": "2026-12-13 12:41:54.049667+07",
+                    "state_change": "2026-12-13 12:41:54.049667+07",
+                    "blockers": [
+                        15280
+                    ],
+                    "coordinator_pid": 15280,
+                    "lock_classification": "row_lock",
+                    "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                    "first_seen_at": 1797140514.762372
+                }
+            },
+            "discarded_evidence": [
+                {
+                    "role": "b",
+                    "db_pid": 11204,
+                    "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_b",
+                    "wait_event_type": "Client",
+                    "wait_event": "ClientRead",
+                    "backend_xid": null,
+                    "xact_start": null,
+                    "query_start": "2026-12-13 12:41:54.76021+07",
+                    "state_change": "2026-12-13 12:41:54.760238+07",
+                    "blockers": [],
+                    "lock_classification": "other_lock",
+                    "query": "DEALLOCATE pdo_stmt_00000005",
+                    "rejected_reason": "state bukan active",
+                    "occurrences": 1
+                },
+                {
+                    "role": "b",
+                    "db_pid": 11204,
+                    "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_b",
+                    "wait_event_type": "Client",
+                    "wait_event": "ClientRead",
+                    "backend_xid": null,
+                    "xact_start": null,
+                    "query_start": "2026-12-13 12:41:54.79045+07",
+                    "state_change": "2026-12-13 12:41:54.790488+07",
+                    "blockers": [],
+                    "lock_classification": "other_lock",
+                    "query": "DEALLOCATE pdo_stmt_00000007",
+                    "rejected_reason": "state bukan active",
+                    "occurrences": 1
+                },
+                {
+                    "role": "b",
+                    "db_pid": 11204,
+                    "application_name": "rci_conc_conc_20261213_054145_04a4f882_worker_b",
+                    "wait_event_type": "Lock",
+                    "wait_event": "tuple",
+                    "backend_xid": null,
+                    "xact_start": "2026-12-13 12:41:54.843518+07",
+                    "query_start": "2026-12-13 12:41:54.851889+07",
+                    "state_change": "2026-12-13 12:41:54.85189+07",
+                    "blockers": [
+                        5692
+                    ],
+                    "lock_classification": "row_lock",
+                    "query": "select * from \"cases\" where \"public_ref\" = $1 and \"consultation_status\" is not null and \"cases\".\"deleted_at\" is null limit 1 for update",
+                    "rejected_reason": "pg_blocking_pids tidak memuat PID coordinator",
+                    "occurrences": 483
+                }
+            ],
+            "elapsed_ms": 30036,
+            "missing": [
+                "b"
+            ],
+            "coordinator_pid": 15280
+        },
+        "pg_locks": {
+            "final_gate": [
+                {
+                    "pid": 5692,
+                    "locktype": "transactionid",
+                    "mode": "ShareLock",
+                    "granted": false,
+                    "transactionid": "5816",
+                    "relation": null,
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 5692,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_payment_mode_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 5692,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_status_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 5692,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_public_ref_unique",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 5692,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_category_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 5692,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_case_number_unique",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 5692,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_client_id_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 5692,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_pkey",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 5692,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 5692,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_expert_id_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 5692,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_consultation_status_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 5692,
+                    "locktype": "tuple",
+                    "mode": "AccessExclusiveLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases",
+                    "page": 0,
+                    "tuple": 4
+                },
+                {
+                    "pid": 5692,
+                    "locktype": "virtualxid",
+                    "mode": "ExclusiveLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": null,
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 11204,
+                    "locktype": "tuple",
+                    "mode": "AccessExclusiveLock",
+                    "granted": false,
+                    "transactionid": null,
+                    "relation": "cases",
+                    "page": 0,
+                    "tuple": 4
+                },
+                {
+                    "pid": 11204,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_consultation_status_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 11204,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 11204,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_pkey",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 11204,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_client_id_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 11204,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_case_number_unique",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 11204,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_category_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 11204,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_public_ref_unique",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 11204,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_status_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 11204,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_payment_mode_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 11204,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_expert_id_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 11204,
+                    "locktype": "virtualxid",
+                    "mode": "ExclusiveLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": null,
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "pg_database_oid_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_pkey",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_client_id_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_case_number_unique",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_category_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_public_ref_unique",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "pg_stat_activity",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_status_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_expert_id_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "pg_authid_rolname_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_payment_mode_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "pg_database",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "relation",
+                    "mode": "RowShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "cases_consultation_status_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "pg_locks",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "pg_database_datname_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "pg_authid",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "relation",
+                    "mode": "AccessShareLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": "pg_authid_oid_index",
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "transactionid",
+                    "mode": "ExclusiveLock",
+                    "granted": true,
+                    "transactionid": "5816",
+                    "relation": null,
+                    "page": null,
+                    "tuple": null
+                },
+                {
+                    "pid": 15280,
+                    "locktype": "virtualxid",
+                    "mode": "ExclusiveLock",
+                    "granted": true,
+                    "transactionid": null,
+                    "relation": null,
+                    "page": null,
+                    "tuple": null
+                }
+            ]
+        }
+    },
+    "manifest": "C:\\laragon\\www\\rci-app\\tests\\Concurrency/manifests\\conc-20261213-054145-04a4f882\\manifest.json"
+}
