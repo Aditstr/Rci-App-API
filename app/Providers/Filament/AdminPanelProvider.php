@@ -26,6 +26,10 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->brandName('RCI Admin')
+            ->brandLogo(asset('images/rci-logo.jpg'))
+            ->brandLogoHeight('2.5rem')
+            ->favicon(asset('images/rci-logo.jpg'))
             ->login()
             ->colors([
                 'primary' => Color::Amber,

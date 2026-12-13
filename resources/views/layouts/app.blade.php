@@ -6,6 +6,7 @@
     <meta name="description" content="@yield('meta_description', 'RCI — Roys Counsel Indonesia. Platform konsultasi hukum cerdas dengan AI, Paralegal, dan Pengacara profesional.')">
     <title>@yield('title', 'RCI — Roys Counsel Indonesia')</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" type="image/jpeg" href="/images/rci-logo.jpg">
     {{-- CSS: static file committed to git, always available in production --}}
     <link rel="stylesheet" href="/css/caldera.css">
     @stack('head')
@@ -16,7 +17,7 @@
 <nav class="nav-bar">
     <div class="nav-inner">
         <a href="/" class="nav-logo">
-            <div class="nav-logo-icon">R</div>
+            <img src="/images/rci-logo.jpg" alt="RCI" style="width:36px;height:36px;object-fit:contain;border-radius:8px;background:#fff;padding:2px;">
             <span class="nav-logo-text">RCI</span>
         </a>
 
@@ -52,7 +53,7 @@
         <div class="grid-footer-cols" style="margin-bottom: 48px;">
             <div>
                 <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px;">
-                    <div class="nav-logo-icon">R</div>
+                    <img src="/images/rci-logo.jpg" alt="RCI" style="width:36px;height:36px;object-fit:contain;border-radius:8px;background:#fff;padding:2px;">
                     <span class="font-display" style="font-size:24px; color:var(--color-chalk); letter-spacing:0.02em;">RCI</span>
                 </div>
                 <p style="color:rgba(255,255,255,0.6); font-size:14px; max-width:280px; line-height:1.6;">

@@ -12,7 +12,7 @@
 
         <div style="text-align:center; margin-bottom:32px;">
             <a href="/" style="display:inline-flex; align-items:center; gap:12px; text-decoration:none;">
-                <div class="nav-logo-icon" style="width:48px;height:48px;font-size:24px;">R</div>
+                <img src="/images/rci-logo.jpg" alt="RCI" style="width:48px;height:48px;object-fit:contain;border-radius:12px;background:#fff;padding:3px;">
                 <span class="font-display" style="font-size:32px; color:var(--color-obsidian); letter-spacing:0.02em;">RCI</span>
             </a>
         </div>

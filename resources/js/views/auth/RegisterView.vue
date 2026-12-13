@@ -47,9 +47,7 @@ const handleRegister = async () => {
 <template>
     <div class="min-h-screen bg-[#fafafa] flex flex-col items-center justify-center p-4 sm:p-8">
         <router-link to="/" class="flex items-center gap-3 mb-8 no-underline">
-            <div class="w-12 h-12 rounded-full bg-[#fc5000] text-white flex items-center justify-center font-display text-2xl font-bold shadow-md">
-                R
-            </div>
+            <img src="/images/rci-logo.jpg" alt="RCI" class="w-14 h-14 rounded-2xl object-contain bg-white p-1 shadow-md" />
             <span class="font-display text-3xl font-bold tracking-tight text-[#070607]">
                 RCI
             </span>

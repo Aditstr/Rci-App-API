@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Dashboard — RCI')</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" type="image/jpeg" href="/images/rci-logo.jpg">
     <link rel="stylesheet" href="/css/caldera.css">
     @stack('head')
 </head>
@@ -18,7 +19,7 @@
     <aside class="sidebar" id="sidebar">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: var(--spacing-32);">
             <a href="/" class="sidebar-logo" style="margin-bottom:0;">
-                <div class="nav-logo-icon">R</div>
+                <img src="/images/rci-logo.jpg" alt="RCI" style="width:36px;height:36px;object-fit:contain;border-radius:8px;background:#fff;padding:2px;">
                 <span class="font-display" style="font-size:20px; color:var(--color-obsidian); letter-spacing:0.02em;">RCI</span>
             </a>
             <button class="sidebar-toggle show-mobile" onclick="toggleMobileSidebar()" aria-label="Tutup menu">
@@ -52,7 +53,7 @@
                 <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
             </button>
             <a href="/" style="display:flex; align-items:center; gap:8px; text-decoration:none;">
-                <div class="nav-logo-icon" style="width:32px;height:32px;font-size:16px;">R</div>
+                <img src="/images/rci-logo.jpg" alt="RCI" style="width:32px;height:32px;object-fit:contain;border-radius:8px;background:#fff;padding:2px;">
                 <span class="font-display" style="font-size:18px; color:var(--color-obsidian);">RCI</span>
             </a>
             <div style="width:40px;"></div> <!-- spacer -->

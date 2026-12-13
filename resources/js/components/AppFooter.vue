@@ -8,8 +8,8 @@ const year = new Date().getFullYear();
     <footer class="bg-slate-950 text-white py-10 px-6 sm:px-8 border-t border-slate-900">
         <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
             <router-link to="/" class="flex items-center gap-2.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400">
-                <span class="w-7 h-7 rounded-lg bg-[#fc5000] flex items-center justify-center font-bold text-sm">R</span>
-                <span class="font-bold text-sm sm:text-base">RCI — Roys Counsel Indonesia</span>
+                <img src="/images/rci-logo.jpg" alt="RCI" class="w-8 h-8 rounded-lg object-contain bg-white p-0.5" />
+                <span class="font-bold text-sm sm:text-base">RCI - Roys Counsel Indonesia</span>
             </router-link>
             <div class="flex flex-col items-center sm:items-end gap-3">
                 <router-link

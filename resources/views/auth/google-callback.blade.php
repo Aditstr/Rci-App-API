@@ -9,9 +9,8 @@
 <body>
 <div class="auth-container">
     <div style="text-align:center;">
-        <!-- Logo -->
         <a href="/" style="display:inline-flex; align-items:center; gap:12px; text-decoration:none; margin-bottom:40px;">
-            <div class="nav-logo-icon" style="width:56px;height:56px;font-size:28px;">R</div>
+            <img src="/images/rci-logo.jpg" alt="RCI" style="width:56px;height:56px;object-fit:contain;border-radius:14px;background:#fff;padding:4px;">
             <span class="font-display" style="font-size:36px; color:var(--color-obsidian); letter-spacing:0.02em;">RCI</span>
         </a>
 

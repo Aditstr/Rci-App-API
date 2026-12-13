@@ -6,6 +6,7 @@
     <title>RCI — Roys Counsel Indonesia</title>
     <meta name="description" content="Platform konsultasi hukum cerdas dengan AI, Paralegal, dan Advokat profesional.">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" type="image/jpeg" href="/images/rci-logo.jpg">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
