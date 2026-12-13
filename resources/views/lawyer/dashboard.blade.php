@@ -33,36 +33,20 @@
             Memuat SOP...
         </div>
 
-        <h3 class="font-display text-heading" style="margin-bottom:16px;">Unggah Dokumen Verifikasi</h3>
-        <p style="color:rgba(7,6,7,0.6); margin-bottom:24px;">Silakan unggah dokumen persyaratan Anda untuk menyetujui SOP dan mendaftar sebagai Pengacara. Dokumen akan diverifikasi secara ketat oleh Admin.</p>
+        <h3 class="font-display text-heading" style="margin-bottom:16px;">Unggah BAS (Berita Acara Sumpah)</h3>
+        <p style="color:rgba(7,6,7,0.6); margin-bottom:24px;">Silakan unggah BAS (Berita Acara Sumpah) Anda (format JPG, PNG, atau PDF, maks. 5MB) untuk menyetujui SOP dan menyelesaikan verifikasi Advokat. Dokumen akan ditinjau oleh Admin.</p>
+
+        <div id="rejection-notice" style="display:none; padding:16px; border-radius:12px; background:rgba(252,80,0,0.08); border:1px solid rgba(252,80,0,0.3); color:var(--color-ember); margin-bottom:20px; font-size:14px;"></div>
 
         <form id="onboarding-form" onsubmit="submitOnboarding(event)">
-            <div class="grid-2-cols" style="margin-bottom:24px;">
-                <div>
-                    <label class="font-display" style="display:block; margin-bottom:8px;">KTP Asli (JPG/PNG/PDF max 5MB)</label>
-                    <input type="file" id="ktp_file" accept=".jpg,.jpeg,.png,.pdf" required class="input-file-styled" onchange="checkFiles()">
-                </div>
-                <div>
-                    <label class="font-display" style="display:block; margin-bottom:8px;">Ijazah Terakhir (JPG/PNG/PDF max 5MB)</label>
-                    <input type="file" id="ijazah_file" accept=".jpg,.jpeg,.png,.pdf" required class="input-file-styled" onchange="checkFiles()">
-                </div>
-                <div>
-                    <label class="font-display" style="display:block; margin-bottom:8px;">Kartu Peradi/Lisensi (JPG/PNG/PDF max 5MB)</label>
-                    <input type="file" id="license_file" accept=".jpg,.jpeg,.png,.pdf" required class="input-file-styled" onchange="checkFiles()">
-                </div>
-                <div>
-                    <label class="font-display" style="display:block; margin-bottom:8px;">Selfie dengan KTP (JPG/PNG max 5MB)</label>
-                    <input type="file" id="selfie_file" accept=".jpg,.jpeg,.png" required class="input-file-styled" onchange="checkFiles()">
-                </div>
-                <div class="col-span-full">
-                    <label class="font-display" style="display:block; margin-bottom:8px;">Curriculum Vitae / CV (Opsional, PDF/DOC max 10MB)</label>
-                    <input type="file" id="cv_file" accept=".pdf,.doc,.docx" class="input-file-styled" onchange="checkFiles()">
-                </div>
+            <div style="margin-bottom:24px;">
+                <label class="font-display" style="display:block; margin-bottom:8px;">BAS / Berita Acara Sumpah (JPG/PNG/PDF maks. 5MB)</label>
+                <input type="file" id="bas_file" accept=".jpg,.jpeg,.png,.pdf" required class="input-file-styled" onchange="checkFiles()">
             </div>
             
             <div id="onboarding-error" style="color:var(--color-ember); margin-bottom:16px; display:none;"></div>
             
-            <button type="submit" class="btn-primary" id="btn-submit-onboarding" style="width:100%; justify-content:center; padding:16px; font-size:16px;" disabled>Pilih Dokumen Wajib Terlebih Dahulu</button>
+            <button type="submit" class="btn-primary" id="btn-submit-onboarding" style="width:100%; justify-content:center; padding:16px; font-size:16px;" disabled>Pilih File BAS Terlebih Dahulu</button>
         </form>
     </div>
 </div>
@@ -144,17 +128,16 @@ const token = localStorage.getItem('rci_token');
 window.onUserLoaded = function(user) {
     const expert = user.expert_profile;
     
-    // Alur Onboarding / Pending
-    if (!expert || (!expert.has_documents && expert.verification_status !== 'approved')) {
+    if (!expert || (!expert.has_documents && expert.verification_status !== 'approved') || expert.verification_status === 'rejected') {
         document.getElementById('onboarding-container').style.display = 'block';
-        fetchSOP();
-    } else if (expert.verification_status === 'pending' || expert.verification_status === 'rejected') {
-        document.getElementById('pending-container').style.display = 'block';
-        if (expert.verification_status === 'rejected') {
-            document.querySelector('#pending-container h2').textContent = 'Pendaftaran Ditolak';
-            document.querySelector('#pending-container p').innerHTML = `Maaf, dokumen Anda ditolak dengan alasan: <strong>${expert.rejection_reason}</strong>.<br><br>Silakan menghubungi admin atau daftar ulang.`;
-            document.querySelector('#pending-container svg').style.stroke = 'var(--color-ember)';
+        if (expert && expert.verification_status === 'rejected') {
+            const notice = document.getElementById('rejection-notice');
+            notice.textContent = 'Pendaftaran ditolak: ' + (expert.rejection_reason || 'Silakan unggah ulang BAS Anda.');
+            notice.style.display = 'block';
         }
+        fetchSOP();
+    } else if (expert.verification_status === 'pending') {
+        document.getElementById('pending-container').style.display = 'block';
     } else {
         document.getElementById('dashboard-container').style.display = 'block';
         
@@ -217,18 +200,15 @@ function fetchSOP() {
 }
 
 window.checkFiles = function() {
-    const ktp = document.getElementById('ktp_file').files.length > 0;
-    const ijazah = document.getElementById('ijazah_file').files.length > 0;
-    const license = document.getElementById('license_file').files.length > 0;
-    const selfie = document.getElementById('selfie_file').files.length > 0;
+    const bas = document.getElementById('bas_file').files.length > 0;
     const btn = document.getElementById('btn-submit-onboarding');
     
-    if (ktp && ijazah && license && selfie) {
+    if (bas) {
         btn.disabled = false;
-        btn.textContent = 'Saya Setuju dengan SOP & Kirim Dokumen';
+        btn.textContent = 'Saya Setuju dengan SOP & Kirim BAS';
     } else {
         btn.disabled = true;
-        btn.textContent = 'Pilih Dokumen Wajib Terlebih Dahulu';
+        btn.textContent = 'Pilih File BAS Terlebih Dahulu';
     }
 }
 
@@ -242,13 +222,7 @@ window.submitOnboarding = async function(e) {
     btn.disabled = true;
 
     const fd = new FormData();
-    fd.append('ktp', document.getElementById('ktp_file').files[0]);
-    fd.append('ijazah', document.getElementById('ijazah_file').files[0]);
-    fd.append('license_card', document.getElementById('license_file').files[0]);
-    fd.append('selfie', document.getElementById('selfie_file').files[0]);
-    
-    const cvFile = document.getElementById('cv_file').files[0];
-    if (cvFile) fd.append('cv', cvFile);
+    fd.append('license_card', document.getElementById('bas_file').files[0]);
 
     try {
         const res = await fetch('/api/v1/auth/resubmit-documents', {
@@ -261,12 +235,12 @@ window.submitOnboarding = async function(e) {
         if (data.success) {
             window.location.reload();
         } else {
-            throw new Error(data.message || 'Gagal mengunggah dokumen.');
+            throw new Error(data.message || 'Gagal mengunggah BAS.');
         }
     } catch (err) {
         errBox.textContent = err.message;
         errBox.style.display = 'block';
-        btn.textContent = 'Saya Setuju dengan SOP & Kirim Dokumen';
+        btn.textContent = 'Saya Setuju dengan SOP & Kirim BAS';
         btn.disabled = false;
     }
 }

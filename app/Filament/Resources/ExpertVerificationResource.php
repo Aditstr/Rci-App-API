@@ -60,52 +60,44 @@ class ExpertVerificationResource extends Resource
                             }),
                     ])->columns(3),
 
-                Infolists\Components\Section::make('Dokumen yang Diupload')
+                Infolists\Components\Section::make('Dokumen Verifikasi')
                     ->schema([
-                        Infolists\Components\ImageEntry::make('ktp_path')
-                            ->label('KTP')
-                            ->hidden(fn (?ExpertProfile $record) => ! $record || empty($record->ktp_path))
-                            ->height(200)
-                            ->extraImgAttributes(['style' => 'object-fit: contain;']),
-                        Infolists\Components\TextEntry::make('ktp_path_empty')
-                            ->label('KTP')
-                            ->default('— Tidak ada')
-                            ->hidden(fn (?ExpertProfile $record) => ! $record || !empty($record->ktp_path)),
-                        
-                        Infolists\Components\ImageEntry::make('ijazah_path')
-                            ->label('Ijazah')
-                            ->hidden(fn (?ExpertProfile $record) => ! $record || empty($record->ijazah_path))
-                            ->height(200)
-                            ->extraImgAttributes(['style' => 'object-fit: contain;']),
-                        Infolists\Components\TextEntry::make('ijazah_path_empty')
-                            ->label('Ijazah')
-                            ->default('— Tidak ada')
-                            ->hidden(fn (?ExpertProfile $record) => ! $record || !empty($record->ijazah_path)),
+                        Infolists\Components\TextEntry::make('license_card_path')
+                            ->label(fn (?ExpertProfile $record): string => $record?->user?->role === 'lawyer'
+                                ? 'BAS (Berita Acara Sumpah)'
+                                : 'Kartu Anggota Paralegal')
+                            ->formatStateUsing(fn (?string $state): string => $state ? basename($state) : 'Belum diunggah')
+                            ->url(fn (?ExpertProfile $record): ?string => ($record && $record->license_card_path)
+                                ? route('expert.document.download', ['profile' => $record->id, 'type' => 'license'])
+                                : null, true)
+                            ->color(fn (?string $state): string => $state ? 'primary' : 'gray')
+                            ->icon(fn (?string $state): ?string => $state ? 'heroicon-o-document-arrow-down' : null),
 
-                        Infolists\Components\ImageEntry::make('license_card_path')
-                            ->label('Kartu Izin Praktik (PERADI)')
-                            ->hidden(fn (?ExpertProfile $record) => ! $record || empty($record->license_card_path))
+                        Infolists\Components\ImageEntry::make('ktp_path')
+                            ->label('KTP (Lama)')
+                            ->hidden(fn (?ExpertProfile $record): bool => ! $record || empty($record->ktp_path))
                             ->height(200)
                             ->extraImgAttributes(['style' => 'object-fit: contain;']),
-                        Infolists\Components\TextEntry::make('license_card_empty')
-                            ->label('Kartu Izin Praktik (PERADI)')
-                            ->default('— Tidak ada')
-                            ->hidden(fn (?ExpertProfile $record) => ! $record || !empty($record->license_card_path)),
+
+                        Infolists\Components\ImageEntry::make('ijazah_path')
+                            ->label('Ijazah (Lama)')
+                            ->hidden(fn (?ExpertProfile $record): bool => ! $record || empty($record->ijazah_path))
+                            ->height(200)
+                            ->extraImgAttributes(['style' => 'object-fit: contain;']),
 
                         Infolists\Components\ImageEntry::make('selfie_path')
-                            ->label('Foto Selfie')
-                            ->hidden(fn (?ExpertProfile $record) => ! $record || empty($record->selfie_path))
+                            ->label('Foto Selfie (Lama)')
+                            ->hidden(fn (?ExpertProfile $record): bool => ! $record || empty($record->selfie_path))
                             ->height(200)
                             ->extraImgAttributes(['style' => 'object-fit: contain;']),
-                        Infolists\Components\TextEntry::make('selfie_path_empty')
-                            ->label('Foto Selfie')
-                            ->default('— Tidak ada')
-                            ->hidden(fn (?ExpertProfile $record) => ! $record || !empty($record->selfie_path)),
 
                         Infolists\Components\TextEntry::make('cv_path')
-                            ->label('CV / Resume')
-                            ->formatStateUsing(fn (?string $state) => $state ? basename($state) : '— Tidak ada')
-                            ->url(fn (?ExpertProfile $record) => ($record && $record->cv_path) ? route('expert.document.download', ['profile' => $record->id, 'type' => 'cv']) : null, true)
+                            ->label('CV / Resume (Lama)')
+                            ->hidden(fn (?ExpertProfile $record): bool => ! $record || empty($record->cv_path))
+                            ->formatStateUsing(fn (?string $state): string => $state ? basename($state) : '')
+                            ->url(fn (?ExpertProfile $record): ?string => ($record && $record->cv_path)
+                                ? route('expert.document.download', ['profile' => $record->id, 'type' => 'cv'])
+                                : null, true)
                             ->color('primary')
                             ->icon('heroicon-o-document-arrow-down'),
                     ])->columns(2),
@@ -171,20 +163,8 @@ class ExpertVerificationResource extends Resource
                         'rejected' => '❌ Rejected',
                         default    => (string) $state,
                     }),
-                Tables\Columns\IconColumn::make('ktp_path')
-                    ->label('KTP')
-                    ->boolean()
-                    ->trueIcon('heroicon-o-check-circle')
-                    ->falseIcon('heroicon-o-x-circle')
-                    ->getStateUsing(fn (ExpertProfile $record): bool => ! empty($record->ktp_path)),
-                Tables\Columns\IconColumn::make('ijazah_path')
-                    ->label('Ijazah')
-                    ->boolean()
-                    ->trueIcon('heroicon-o-check-circle')
-                    ->falseIcon('heroicon-o-x-circle')
-                    ->getStateUsing(fn (ExpertProfile $record): bool => ! empty($record->ijazah_path)),
                 Tables\Columns\IconColumn::make('license_card_path')
-                    ->label('PERADI')
+                    ->label('Dokumen (Kartu Anggota / BAS)')
                     ->boolean()
                     ->trueIcon('heroicon-o-check-circle')
                     ->falseIcon('heroicon-o-x-circle')
@@ -212,27 +192,15 @@ class ExpertVerificationResource extends Resource
                     ]),
             ])
             ->actions([
-                // ── Download Document Actions ─────────────────
-                Action::make('download_ktp')
-                    ->label('KTP')
+                Action::make('download_license')
+                    ->label(fn (ExpertProfile $record): string => $record->user?->role === 'lawyer' ? 'BAS' : 'Kartu Anggota')
                     ->icon('heroicon-o-arrow-down-tray')
                     ->color('gray')
                     ->size('sm')
                     ->url(fn (ExpertProfile $record): ?string =>
-                        $record->ktp_path ? route('expert.document.download', ['profile' => $record->id, 'type' => 'ktp']) : null
+                        $record->license_card_path ? route('expert.document.download', ['profile' => $record->id, 'type' => 'license']) : null
                     )
-                    ->visible(fn (ExpertProfile $record): bool => ! empty($record->ktp_path))
-                    ->openUrlInNewTab(),
-
-                Action::make('download_ijazah')
-                    ->label('Ijazah')
-                    ->icon('heroicon-o-arrow-down-tray')
-                    ->color('gray')
-                    ->size('sm')
-                    ->url(fn (ExpertProfile $record): ?string =>
-                        $record->ijazah_path ? route('expert.document.download', ['profile' => $record->id, 'type' => 'ijazah']) : null
-                    )
-                    ->visible(fn (ExpertProfile $record): bool => ! empty($record->ijazah_path))
+                    ->visible(fn (ExpertProfile $record): bool => ! empty($record->license_card_path))
                     ->openUrlInNewTab(),
 
                 // ── Approve ───────────────────────────────────

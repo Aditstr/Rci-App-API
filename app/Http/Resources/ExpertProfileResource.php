@@ -32,9 +32,8 @@ class ExpertProfileResource extends JsonResource
             'verified_at'            => $this->verified_at,
             'created_at'             => $this->created_at,
 
-            // Document paths are intentionally excluded from public API.
-            // But frontend needs to know if they have uploaded them to hide the onboarding form.
-            'has_documents'          => !empty($this->ktp_path) && !empty($this->ijazah_path),
+            // Document paths stay private; frontend only checks whether upload is complete.
+            'has_documents'          => ! empty($this->license_card_path),
 
             // Only include rejection_reason if status is rejected
             'rejection_reason' => $this->when(

@@ -350,9 +350,8 @@ class AuthController extends Controller
             ], 404);
         }
 
-        // Allow if rejected, or if it's the first time upload (pending but no ktp)
-        $isFirstTimeUpload = $profile->isPending() && empty($profile->ktp_path);
-        
+        $isFirstTimeUpload = $profile->isPending() && empty($profile->license_card_path);
+
         if (! $profile->isRejected() && ! $isFirstTimeUpload) {
             return response()->json([
                 'success' => false,
@@ -360,68 +359,38 @@ class AuthController extends Controller
             ], 400);
         }
 
-        // Validate based on role
-        $rules = [
-            'ktp'    => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
-            'ijazah' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
-        ];
+        $docLabel = $user->isLawyer() ? 'BAS (Berita Acara Sumpah)' : 'Kartu Anggota';
 
-        if ($user->isLawyer()) {
-            $rules['license_card'] = ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'];
-            $rules['selfie']       = ['required', 'file', 'mimes:jpg,jpeg,png',     'max:5120'];
-            $rules['cv']           = ['nullable', 'file', 'mimes:pdf,doc,docx',      'max:10240'];
-        }
-
-        $request->validate($rules);
+        $request->validate([
+            'license_card' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+        ], [
+            'license_card.required' => "{$docLabel} wajib diunggah.",
+            'license_card.mimes'    => "Format {$docLabel} harus JPG, JPEG, PNG, atau PDF.",
+            'license_card.max'      => "Ukuran file {$docLabel} maksimal 5MB.",
+        ]);
 
         $basePath = "expert-documents/{$user->id}";
         $updateData = [
             'verification_status' => 'pending',
             'rejection_reason'    => null,
             'verified_at'         => null,
+            'license_card_path'   => $request->file('license_card')->store("{$basePath}/license"),
         ];
 
-        // Store new files first (AUTH-10)
-        if ($request->hasFile('ktp')) {
-            $updateData['ktp_path'] = $request->file('ktp')->store("{$basePath}/ktp");
-        }
-        if ($request->hasFile('ijazah')) {
-            $updateData['ijazah_path'] = $request->file('ijazah')->store("{$basePath}/ijazah");
-        }
-        if ($request->hasFile('license_card')) {
-            $updateData['license_card_path'] = $request->file('license_card')->store("{$basePath}/license");
-        }
-        if ($request->hasFile('selfie')) {
-            $updateData['selfie_path'] = $request->file('selfie')->store("{$basePath}/selfie");
-        }
-        if ($request->hasFile('cv')) {
-            $updateData['cv_path'] = $request->file('cv')->store("{$basePath}/cv");
-        }
-
-        // Old paths to delete after success
-        $oldPaths = array_filter([
-            $profile->ktp_path,
-            $profile->ijazah_path,
-            $profile->license_card_path,
-            $profile->cv_path,
-            $profile->selfie_path,
-        ]);
+        $oldPath = $profile->license_card_path;
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($profile, $updateData) {
             $profile->update($updateData);
         });
 
-        // Delete old files safely after DB commit
-        foreach ($oldPaths as $path) {
-            if ($path && Storage::disk()->exists($path)) {
-                Storage::disk()->delete($path);
-            }
+        if ($oldPath && Storage::disk()->exists($oldPath)) {
+            Storage::disk()->delete($oldPath);
         }
 
         return response()->json([
             'success' => true,
-            'message' => 'Dokumen berhasil diunggah ulang. Tim admin akan meninjau kembali pendaftaran Anda.',
-            'data'    => $profile->fresh(),
+            'message' => "{$docLabel} berhasil diunggah. Tim admin akan meninjau pendaftaran Anda.",
+            'data'    => new ExpertProfileResource($profile->fresh()),
         ]);
     }
 
