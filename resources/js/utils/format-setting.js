@@ -10,22 +10,39 @@ export function formatRichText(raw) {
         .replace(/<\/\s*(p|div|li|h[1-6]|tr)\s*>/gi, '\n')
         .replace(/<\s*li[^>]*>/gi, '- ');
 
-    if (typeof DOMParser !== 'undefined') {
-        const doc = new DOMParser().parseFromString(withBreaks, 'text/html');
-        const text = doc.body.textContent || '';
-        return text
-            .replace(/\u00a0/g, ' ')
-            .replace(/[ \t]+\n/g, '\n')
-            .replace(/\n{3,}/g, '\n\n')
-            .trim();
+    const cleaned =
+        typeof DOMParser !== 'undefined'
+            ? (new DOMParser().parseFromString(withBreaks, 'text/html').body.textContent || '')
+                  .replace(/\u00a0/g, ' ')
+                  .replace(/[ \t]+\n/g, '\n')
+                  .replace(/\n{3,}/g, '\n\n')
+                  .trim()
+            : withBreaks
+                  .replace(/<[^>]*>/g, '')
+                  .replace(/&nbsp;/gi, ' ')
+                  .replace(/&amp;/gi, '&')
+                  .replace(/\n{3,}/g, '\n\n')
+                  .trim();
+
+    if (cleaned.startsWith('{') && cleaned.endsWith('}')) {
+        try {
+            const parsed = JSON.parse(cleaned);
+            if (parsed && typeof parsed === 'object' && (parsed.bank_name || parsed.account_number)) {
+                const lines = [];
+                if (parsed.bank_name || parsed.account_number) {
+                    lines.push([parsed.bank_name, parsed.account_number].filter(Boolean).join(': '));
+                }
+                if (parsed.account_name) {
+                    lines.push(`a.n. ${parsed.account_name}`);
+                }
+                return lines.join('\n');
+            }
+        } catch {
+            // Fall back to cleaned text when not valid JSON.
+        }
     }
 
-    return withBreaks
-        .replace(/<[^>]*>/g, '')
-        .replace(/&nbsp;/gi, ' ')
-        .replace(/&amp;/gi, '&')
-        .replace(/\n{3,}/g, '\n\n')
-        .trim();
+    return cleaned;
 }
 
 /**

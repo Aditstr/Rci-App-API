@@ -39,9 +39,17 @@ class SettingResource extends Resource
                     ->rules([Rule::notIn(MembershipConfig::keys())])
                     ->helperText('Unique key for the setting (e.g., paralegal_sop)'),
                 
+                Forms\Components\Textarea::make('value')
+                    ->required()
+                    ->rows(4)
+                    ->columnSpanFull()
+                    ->helperText('Tulis teks biasa, misalnya: BCA: 1234567890 a.n. Roys Counsel Indonesia')
+                    ->visible(fn (?Setting $record, Forms\Get $get): bool => ($record?->key ?? $get('key')) === 'bank_destination'),
+
                 Forms\Components\RichEditor::make('value')
                     ->required()
                     ->columnSpanFull()
+                    ->visible(fn (?Setting $record, Forms\Get $get): bool => ($record?->key ?? $get('key')) !== 'bank_destination')
                     ->toolbarButtons([
                         'attachFiles',
                         'blockquote',
