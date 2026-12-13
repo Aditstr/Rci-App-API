@@ -59,6 +59,14 @@ class EnsureExpertVerified
             ], 403);
         }
 
+        if (! $profile->isApproved()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Status verifikasi expert Anda belum disetujui. Anda belum dapat mengakses fitur ini.',
+                'verification_status' => $profile->verification_status,
+            ], 403);
+        }
+
         return $next($request);
     }
 }

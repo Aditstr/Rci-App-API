@@ -21,7 +21,7 @@ class AdminWallet extends Page
 
     public function mount()
     {
-        $admin = User::where('role', 'admin')->first();
+        $admin = User::where('role', 'admin')->orderBy('id')->first();
         if ($admin && $admin->wallet) {
             $this->balance = $admin->wallet->balance;
             $this->transactions = WalletTransaction::where('wallet_id', $admin->wallet->id)

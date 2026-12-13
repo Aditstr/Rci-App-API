@@ -33,6 +33,7 @@ class CaseController extends Controller
     {
         $cases = LegalCase::with(['expert.expertProfile', 'documents'])
             ->where('client_id', $request->user()->id)
+            ->whereNull('consultation_status')
             ->orderByDesc('created_at')
             ->paginate(15);
 

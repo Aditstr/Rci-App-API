@@ -195,8 +195,9 @@ class AuthController extends Controller
     {
         try {
             $googleUser = Socialite::driver('google')->stateless()->user();
-            
-            $user = User::where('email', $googleUser->getEmail())->first();
+            $email = strtolower(trim((string) $googleUser->getEmail()));
+
+            $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
 
             if ($user && ! $user->is_active) {
                 $user->tokens()->delete();
@@ -204,7 +205,6 @@ class AuthController extends Controller
                 return redirect("{$frontendUrl}/auth/google/callback#error=account_suspended");
             }
 
-            // Ambil role dari parameter state jika ada
             $intendedRole = 'client';
             if ($request->has('state')) {
                 $stateData = json_decode(base64_decode($request->query('state')), true);
@@ -213,38 +213,34 @@ class AuthController extends Controller
                 }
             }
 
-            if (!$user) {
-                // Daftar user baru via Google — langsung terverifikasi
-                $user = User::create([
-                    'name'              => $googleUser->getName(),
-                    'email'             => $googleUser->getEmail(),
-                    'google_id'         => $googleUser->getId(),
-                    'avatar_url'        => $googleUser->getAvatar(),
-                    'role'              => $intendedRole,
-                    'email_verified_at' => now(), // Google sudah verifikasi email
-                    // PDO PostgreSQL with emulated prepares serializes PHP true as 1.
-                    // Use a native PostgreSQL boolean literal to avoid a type mismatch.
-                    'is_verified'       => \Illuminate\Support\Facades\DB::raw('TRUE'),
-                    // password remains null
-                ]);
-
-                // Auto-create wallet
-                \App\Models\Wallet::firstOrCreate(
-                    ['user_id' => $user->id],
-                    ['balance' => 0]
-                );
-
-                // Create expert profile if role is paralegal or lawyer
-                if (in_array($intendedRole, ['paralegal', 'lawyer'])) {
-                    ExpertProfile::create([
-                        'user_id'             => $user->id,
-                        'license_number'      => 'PENDING-' . \Illuminate\Support\Str::uuid()->toString(),
-                        'verification_status' => 'pending',
+            if (! $user) {
+                $user = \Illuminate\Support\Facades\DB::transaction(function () use ($googleUser, $email, $intendedRole): User {
+                    $user = User::create([
+                        'name'              => $googleUser->getName(),
+                        'email'             => $email,
+                        'google_id'         => $googleUser->getId(),
+                        'avatar_url'        => $googleUser->getAvatar(),
+                        'role'              => $intendedRole,
+                        'email_verified_at' => now(),
+                        // Native SQL TRUE avoids PostgreSQL boolean mismatch with emulated prepares.
+                        'is_verified'       => \Illuminate\Support\Facades\DB::raw('TRUE'),
                     ]);
-                }
 
-                // Tidak perlu kirim email verifikasi — Google sudah verifikasi
-                // event(new Registered($user));
+                    \App\Models\Wallet::firstOrCreate(
+                        ['user_id' => $user->id],
+                        ['balance' => 0]
+                    );
+
+                    if (in_array($intendedRole, ['paralegal', 'lawyer'], true)) {
+                        ExpertProfile::create([
+                            'user_id'             => $user->id,
+                            'license_number'      => 'PENDING-' . \Illuminate\Support\Str::uuid()->toString(),
+                            'verification_status' => 'pending',
+                        ]);
+                    }
+
+                    return $user;
+                });
             } else {
                 // User lama login via Google — update google_id dan pastikan email terverifikasi
                 $updates = [];
