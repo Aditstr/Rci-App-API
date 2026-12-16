@@ -143,11 +143,14 @@ class ProfileManagementTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('success', true);
 
-        // Avatar URL should be set
-        $this->assertNotNull($response->json('data.avatar_url'));
+        // Avatar URL should be a relative public storage path and servable via fallback route
+        $avatarUrl = $response->json('data.avatar_url');
+        $this->assertNotNull($avatarUrl);
+        $this->assertStringStartsWith("/storage/avatars/{$this->client->id}/", $avatarUrl);
 
-        // File should exist on public disk
+        // File should exist on public disk and be served by fallback route
         Storage::disk('public')->assertExists("avatars/{$this->client->id}");
+        $this->get($avatarUrl)->assertOk();
     }
 
     public function test_avatar_validation_rejects_non_images(): void

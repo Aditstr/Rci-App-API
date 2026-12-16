@@ -231,7 +231,7 @@ class ProfileController extends Controller
         $path = $request->file('avatar')
             ->store("avatars/{$user->id}", 'public');
 
-        return Storage::disk('public')->url($path);
+        return '/storage/' . ltrim($path, '/');
     }
 
     /**
@@ -240,18 +240,14 @@ class ProfileController extends Controller
      */
     private function deleteOldAvatar(?string $avatarUrl): void
     {
-        if (! $avatarUrl) {
+        if (! $avatarUrl || ! str_contains($avatarUrl, '/storage/avatars/')) {
             return;
         }
 
-        // Only delete local uploads (URLs containing /storage/avatars/)
-        if (str_contains($avatarUrl, '/storage/avatars/')) {
-            // Extract relative path from full URL
-            $relativePath = str_replace(Storage::disk('public')->url(''), '', $avatarUrl);
-            
-            if ($relativePath && Storage::disk('public')->exists($relativePath)) {
-                Storage::disk('public')->delete($relativePath);
-            }
+        $relativePath = 'avatars/' . ltrim(\Illuminate\Support\Str::after($avatarUrl, '/storage/avatars/'), '/');
+
+        if (Storage::disk('public')->exists($relativePath)) {
+            Storage::disk('public')->delete($relativePath);
         }
     }
 }

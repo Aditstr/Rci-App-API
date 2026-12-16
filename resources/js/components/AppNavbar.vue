@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,11 @@ import { Menu, X, LogOut, LayoutDashboard, MessageSquare, Sparkles, Crown, Walle
 const router = useRouter();
 const auth = useAuthStore();
 const mobileOpen = ref(false);
+const avatarBroken = ref(false);
+
+watch(() => auth.user?.avatar_url, () => {
+    avatarBroken.value = false;
+});
 
 const dashboardPath = computed(() => {
     if (auth.role === 'paralegal') return '/paralegal';
@@ -104,7 +109,14 @@ const handleLogout = async () => {
                         </Button>
                     </router-link>
                     <router-link to="/profile" class="flex items-center gap-2.5 pl-2 border-l border-slate-200 hover:opacity-80 transition-opacity">
-                        <Avatar class="h-8 w-8 ring-2 ring-[#fc5000]/20">
+                        <img
+                            v-if="auth.user?.avatar_url && !avatarBroken"
+                            :src="auth.user.avatar_url"
+                            :alt="auth.userName"
+                            class="h-8 w-8 rounded-full object-cover ring-2 ring-[#fc5000]/20"
+                            @error="avatarBroken = true"
+                        />
+                        <Avatar v-else class="h-8 w-8 ring-2 ring-[#fc5000]/20">
                             <AvatarFallback class="bg-[#fc5000] text-white font-semibold text-xs">
                                 {{ auth.userName.charAt(0).toUpperCase() }}
                             </AvatarFallback>

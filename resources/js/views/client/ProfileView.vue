@@ -19,6 +19,7 @@ const name = ref('');
 const phone = ref('');
 const avatarFile = ref(null);
 const avatarKey = ref(0);
+const avatarBroken = ref(false);
 const savingProfile = ref(false);
 const profileMsg = ref('');
 const profileErr = ref('');
@@ -38,6 +39,7 @@ const fetchProfile = async () => {
         const res = await api.get('/profile');
         const data = res.data?.data || res.data;
         profile.value = data;
+        avatarBroken.value = false;
         name.value = data?.name || '';
         phone.value = data?.phone || '';
     } catch (err) {
@@ -65,6 +67,7 @@ const handleUpdateProfile = async () => {
         });
 
         profile.value = res.data?.data || profile.value;
+        avatarBroken.value = false;
         avatarFile.value = null;
         avatarKey.value += 1;
         profileMsg.value = res.data?.message || 'Profil berhasil diperbarui.';
@@ -158,10 +161,11 @@ onMounted(fetchProfile);
                     <CardContent class="space-y-4">
                         <div class="flex items-center gap-4">
                             <img
-                                v-if="profile?.avatar_url"
+                                v-if="profile?.avatar_url && !avatarBroken"
                                 :src="profile.avatar_url"
                                 :alt="profile.name"
                                 class="w-16 h-16 rounded-full object-cover border border-black/10"
+                                @error="avatarBroken = true"
                             />
                             <Avatar v-else class="w-16 h-16">
                                 <AvatarFallback class="bg-[#fc5000] text-white font-bold text-xl">

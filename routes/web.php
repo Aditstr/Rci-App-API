@@ -73,5 +73,18 @@ Route::get('/admin/expert/{profile}/document/{type}', function (ExpertProfile $p
     return Storage::disk()->download($path);
 })->middleware(['web', 'auth'])->name('expert.document.download');
 
+// ─── Public Avatar Fallback (works even without storage:link) ─
+Route::get('/storage/avatars/{userId}/{filename}', function (string $userId, string $filename) {
+    $path = "avatars/{$userId}/{$filename}";
+
+    if (! Storage::disk('public')->exists($path)) {
+        abort(404);
+    }
+
+    return Storage::disk('public')->response($path, null, [
+        'Cache-Control' => 'public, max-age=86400',
+    ]);
+})->whereNumber('userId')->where('filename', '[A-Za-z0-9._-]+');
+
 // ─── SPA Catch-All Fallback ───────────────────────────
-Route::get('/{any}', fn() => view('app'))->where('any', '^(?!api|admin|swagger|api-docs).*$');
+Route::get('/{any}', fn() => view('app'))->where('any', '^(?!api|admin|swagger|api-docs|storage).*$');
