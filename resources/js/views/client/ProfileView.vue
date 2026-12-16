@@ -1,14 +1,15 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useAuthStore } from '@/stores/auth';
 import api from '@/services/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { User, Lock, Trash2, CheckCircle2, AlertCircle } from 'lucide-vue-next';
+import { User, Lock, Trash2, CheckCircle2, AlertCircle, Briefcase } from 'lucide-vue-next';
 
 const auth = useAuthStore();
 
@@ -32,6 +33,32 @@ const savingPassword = ref(false);
 const passwordMsg = ref('');
 const passwordErr = ref('');
 
+const expertBio = ref('');
+const expertExperienceYears = ref(0);
+const expertTagsInput = ref('');
+const savingExpert = ref(false);
+const expertMsg = ref('');
+const expertErr = ref('');
+
+const isExpert = computed(() => ['paralegal', 'lawyer'].includes(profile.value?.role || auth.role));
+const presetTags = ['Perdata', 'Pidana', 'Keluarga', 'Perusahaan', 'Properti', 'Ketenagakerjaan', 'Pajak', 'Kekayaan Intelektual'];
+
+const parseTags = (raw) =>
+    String(raw || '')
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .slice(0, 10);
+
+const togglePresetTag = (tag) => {
+    const current = parseTags(expertTagsInput.value);
+    const exists = current.some((t) => t.toLowerCase() === tag.toLowerCase());
+    const next = exists
+        ? current.filter((t) => t.toLowerCase() !== tag.toLowerCase())
+        : [...current, tag].slice(0, 10);
+    expertTagsInput.value = next.join(', ');
+};
+
 const fetchProfile = async () => {
     loading.value = true;
     profileErr.value = '';
@@ -42,6 +69,14 @@ const fetchProfile = async () => {
         avatarBroken.value = false;
         name.value = data?.name || '';
         phone.value = data?.phone || '';
+        const ep = data?.expert_profile;
+        if (ep) {
+            expertBio.value = ep.bio || '';
+            expertExperienceYears.value = Number(ep.experience_years ?? 0);
+            expertTagsInput.value = Array.isArray(ep.specialization_tags)
+                ? ep.specialization_tags.join(', ')
+                : (ep.specialization_tags || '');
+        }
     } catch (err) {
         profileErr.value = err.response?.data?.message || 'Gagal memuat profil.';
     } finally {
@@ -123,6 +158,29 @@ const handleChangePassword = async () => {
         passwordErr.value = errors ? Object.values(errors).flat()[0] : (err.response?.data?.message || 'Gagal mengubah kata sandi.');
     } finally {
         savingPassword.value = false;
+    }
+};
+
+const handleUpdateExpertProfile = async () => {
+    expertMsg.value = '';
+    expertErr.value = '';
+    savingExpert.value = true;
+    try {
+        const res = await api.put('/profile/expert', {
+            bio: expertBio.value.trim() || null,
+            experience_years: Math.max(0, Math.min(60, Number(expertExperienceYears.value) || 0)),
+            specialization_tags: parseTags(expertTagsInput.value),
+        });
+        if (profile.value && res.data?.data) {
+            profile.value.expert_profile = res.data.data;
+        }
+        expertMsg.value = res.data?.message || 'Profil profesional berhasil diperbarui.';
+        await auth.fetchUser();
+    } catch (err) {
+        const errors = err.response?.data?.errors;
+        expertErr.value = errors ? Object.values(errors).flat()[0] : (err.response?.data?.message || 'Gagal memperbarui profil profesional.');
+    } finally {
+        savingExpert.value = false;
     }
 };
 
@@ -280,6 +338,78 @@ onMounted(fetchProfile);
 
                             <Button type="submit" variant="outline" :disabled="savingPassword" class="w-full min-h-[44px] rounded-full border-black/20">
                                 {{ savingPassword ? 'Memproses...' : 'Perbarui Kata Sandi' }}
+                            </Button>
+                        </form>
+                    </CardContent>
+                </Card>
+
+                <Card v-if="isExpert" class="bg-white border border-black/10 lg:col-span-2">
+                    <CardHeader>
+                        <CardTitle class="text-lg font-bold text-[#070607] flex items-center gap-2">
+                            <Briefcase class="w-5 h-5 text-[#fc5000]" />
+                            Profil Profesional ({{ (profile?.role || auth.role) === 'lawyer' ? 'Advokat' : 'Paralegal' }})
+                        </CardTitle>
+                        <CardDescription>
+                            Informasi ini tampil kepada klien saat Anda menangani kasus atau menerima eskalasi.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent class="space-y-4">
+                        <Alert v-if="expertMsg" class="border-emerald-200 bg-emerald-50 text-emerald-900">
+                            <CheckCircle2 class="w-4 h-4 text-emerald-600" />
+                            <AlertDescription>{{ expertMsg }}</AlertDescription>
+                        </Alert>
+
+                        <Alert v-if="expertErr" variant="destructive">
+                            <AlertCircle class="w-4 h-4" />
+                            <AlertDescription>{{ expertErr }}</AlertDescription>
+                        </Alert>
+
+                        <form @submit.prevent="handleUpdateExpertProfile" class="space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div class="space-y-1.5">
+                                    <label for="exp-years" class="text-xs font-semibold uppercase tracking-wider text-black/70">
+                                        Pengalaman (Tahun)
+                                    </label>
+                                    <Input id="exp-years" v-model.number="expertExperienceYears" type="number" min="0" max="60" />
+                                </div>
+                                <div class="space-y-1.5 sm:col-span-2">
+                                    <label for="exp-tags" class="text-xs font-semibold uppercase tracking-wider text-black/70">
+                                        Bidang Spesialisasi (pisahkan dengan koma, maks. 10)
+                                    </label>
+                                    <Input id="exp-tags" v-model="expertTagsInput" type="text" placeholder="Perdata, Perusahaan, Ketenagakerjaan" />
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap gap-2">
+                                <button
+                                    v-for="tag in presetTags"
+                                    :key="tag"
+                                    type="button"
+                                    @click="togglePresetTag(tag)"
+                                    class="text-xs px-3 py-1.5 rounded-full border transition-colors"
+                                    :class="parseTags(expertTagsInput).some((t) => t.toLowerCase() === tag.toLowerCase())
+                                        ? 'bg-[#fc5000] text-white border-[#fc5000]'
+                                        : 'bg-[#f7f6f2] text-black/70 border-black/15 hover:border-[#fc5000]'"
+                                >
+                                    {{ tag }}
+                                </button>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label for="exp-bio" class="text-xs font-semibold uppercase tracking-wider text-black/70">
+                                    Bio Singkat &amp; Latar Belakang
+                                </label>
+                                <Textarea
+                                    id="exp-bio"
+                                    v-model="expertBio"
+                                    rows="4"
+                                    maxlength="2000"
+                                    placeholder="Ceritakan pengalaman praktik, keahlian utama, dan pendekatan penanganan kasus Anda..."
+                                />
+                            </div>
+
+                            <Button type="submit" :disabled="savingExpert" class="min-h-[44px] rounded-full bg-[#fc5000] hover:bg-[#e04700] text-white px-6">
+                                {{ savingExpert ? 'Menyimpan...' : 'Simpan Profil Profesional' }}
                             </Button>
                         </form>
                     </CardContent>

@@ -51,7 +51,7 @@ class CaseController extends Controller
      */
     public function show(Request $request, $id): JsonResponse
     {
-        $case = LegalCase::with(['expert.expertProfile', 'documents'])
+        $case = LegalCase::with(['expert.expertProfile', 'documents', 'review'])
             ->findOrFail($id);
 
         // Consultations have their own detail endpoint; paid detail must not expose them.

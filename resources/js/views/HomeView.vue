@@ -288,5 +288,54 @@ const startAiChat = (customText = null) => {
             </div>
         </section>
 
+        <!-- How It Works Section -->
+        <section id="cara-kerja" class="bg-[#fafafa] py-20 sm:py-28 border-t border-slate-200/80">
+            <div class="max-w-6xl mx-auto px-6 sm:px-8 lg:px-12">
+                <div class="text-center max-w-2xl mx-auto mb-14">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200/80 mb-4">
+                        Alur Layanan
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-slate-950 mb-4">
+                        Cara Kerja di RCI
+                    </h2>
+                    <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                        Mulai dari analisis cepat hingga pendampingan tuntas, semua tercatat transparan dalam satu dashboard.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-7 space-y-3">
+                        <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-orange-100 text-[#fc5000] font-bold text-sm">
+                            01
+                        </span>
+                        <h3 class="text-lg font-bold text-slate-900">Tanya AI &amp; Ajukan Kasus</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">
+                            Gunakan Konsultasi AI untuk gambaran regulasi awal, lalu kirim kronologi kasus dan dokumen pendukung lewat dashboard klien.
+                        </p>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 p-7 space-y-3">
+                        <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-orange-100 text-[#fc5000] font-bold text-sm">
+                            02
+                        </span>
+                        <h3 class="text-lg font-bold text-slate-900">Ditangani Paralegal / Advokat</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">
+                            Paralegal terverifikasi menganalisis berkas dan berdiskusi lewat ruang chat kasus. Untuk perkara kompleks, kasus dapat dieskalasi ke Advokat.
+                        </p>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 p-7 space-y-3">
+                        <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-orange-100 text-[#fc5000] font-bold text-sm">
+                            03
+                        </span>
+                        <h3 class="text-lg font-bold text-slate-900">Konfirmasi Aman dengan Escrow</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">
+                            Dana biaya jasa disimpan aman di escrow dan baru dicairkan setelah pekerjaan selesai serta Anda konfirmasi di dashboard.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
     </div>
 </template>

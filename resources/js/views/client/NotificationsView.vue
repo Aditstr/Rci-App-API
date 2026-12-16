@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { useAuthStore } from '@/stores/auth';
 import api from '@/services/api';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -9,6 +10,7 @@ import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Bell, CheckCheck, RefreshCw, AlertCircle, Clock } from 'lucide-vue-next';
 
 const router = useRouter();
+const auth = useAuthStore();
 
 const loading = ref(true);
 const error = ref(null);
@@ -47,6 +49,7 @@ const markAllAsRead = async () => {
     try {
         await api.post('/notifications/read-all');
         await fetchNotifications();
+        window.dispatchEvent(new CustomEvent('rci:notifications-updated'));
     } catch {
         error.value = 'Gagal menandai semua notifikasi sebagai dibaca.';
     } finally {
@@ -59,6 +62,7 @@ const openNotification = async (item) => {
         try {
             await api.post(`/notifications/${item.id}/read`);
             item.read_at = new Date().toISOString();
+            window.dispatchEvent(new CustomEvent('rci:notifications-updated'));
         } catch {
             // Continue navigation even if marking read fails transiently.
         }
@@ -66,7 +70,8 @@ const openNotification = async (item) => {
 
     const caseId = item.data?.case_id || item.case_id;
     if (caseId) {
-        router.push(`/client/cases/${caseId}`);
+        const prefix = auth.role === 'paralegal' ? '/paralegal' : auth.role === 'lawyer' ? '/lawyer' : '/client';
+        router.push(`${prefix}/cases/${caseId}`);
     }
 };
 

@@ -20,10 +20,6 @@ Route::get('/login', fn() => view('app'));
 Route::get('/register', fn() => view('app'));
 Route::get('/client/{any?}', fn() => view('app'))->where('any', '.*');
 
-// ─── Payment Result Pages (Xendit Redirect) ───────────
-Route::get('/payment/success', fn() => view('payment.success'));
-Route::get('/payment/failed',  fn() => view('payment.failed'));
-
 // ─── Paralegal Workspace (Vue SPA) ───────────────────
 Route::get('/paralegal/{any?}', fn() => view('app'))->where('any', '.*');
 

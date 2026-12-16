@@ -54,6 +54,12 @@ class LegalCaseResource extends JsonResource
             'client'    => new UserResource($this->whenLoaded('client')),
             'expert'    => new UserResource($this->whenLoaded('expert')),
             'documents' => CaseDocumentResource::collection($this->whenLoaded('documents')),
+            'review'    => $this->whenLoaded('review', fn () => $this->review ? [
+                'id'         => $this->review->id,
+                'rating'     => $this->review->rating,
+                'comment'    => $this->review->comment,
+                'created_at' => $this->review->created_at,
+            ] : null),
         ];
     }
 }

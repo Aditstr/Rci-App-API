@@ -1,18 +1,63 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import api from '@/services/api';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Menu, X, LogOut, LayoutDashboard, MessageSquare, Sparkles, Crown, Wallet, Bell, User, Briefcase, Scale, TrendingUp } from 'lucide-vue-next';
 
 const router = useRouter();
+const route = useRoute();
 const auth = useAuthStore();
 const mobileOpen = ref(false);
 const avatarBroken = ref(false);
+const unreadCount = ref(0);
+let unreadTimer = null;
 
 watch(() => auth.user?.avatar_url, () => {
     avatarBroken.value = false;
+});
+
+const fetchUnreadCount = async () => {
+    if (!auth.isAuthenticated) {
+        unreadCount.value = 0;
+        return;
+    }
+    try {
+        const res = await api.get('/notifications/unread-count');
+        unreadCount.value = Number(res.data?.data?.unread_count ?? 0);
+    } catch {
+        // Silent: navbar badge is non-critical.
+    }
+};
+
+const unreadBadge = computed(() => (unreadCount.value > 99 ? '99+' : String(unreadCount.value)));
+
+watch(() => auth.isAuthenticated, (authed) => {
+    if (authed) fetchUnreadCount();
+    else unreadCount.value = 0;
+});
+
+watch(() => route.fullPath, () => {
+    if (auth.isAuthenticated) fetchUnreadCount();
+});
+
+const onNotificationsUpdated = () => fetchUnreadCount();
+
+onMounted(() => {
+    fetchUnreadCount();
+    window.addEventListener('rci:notifications-updated', onNotificationsUpdated);
+    unreadTimer = setInterval(() => {
+        if (document.visibilityState === 'visible' && auth.isAuthenticated) {
+            fetchUnreadCount();
+        }
+    }, 30000);
+});
+
+onBeforeUnmount(() => {
+    window.removeEventListener('rci:notifications-updated', onNotificationsUpdated);
+    if (unreadTimer) clearInterval(unreadTimer);
 });
 
 const dashboardPath = computed(() => {
@@ -86,12 +131,12 @@ const handleLogout = async () => {
                     <Wallet class="w-4 h-4 text-[#fc5000]" />
                     Dompet
                 </router-link>
-                <a v-if="!auth.isAuthenticated" href="/#layanan" class="hover:text-slate-900 transition-colors">
+                <router-link v-if="!auth.isAuthenticated" to="/#layanan" class="hover:text-slate-900 transition-colors">
                     Layanan
-                </a>
-                <a v-if="!auth.isAuthenticated" href="/#cara-kerja" class="hover:text-slate-900 transition-colors">
+                </router-link>
+                <router-link v-if="!auth.isAuthenticated" to="/#cara-kerja" class="hover:text-slate-900 transition-colors">
                     Cara Kerja
-                </a>
+                </router-link>
             </div>
 
             <!-- Actions -->
@@ -103,10 +148,16 @@ const handleLogout = async () => {
                             Dashboard
                         </Button>
                     </router-link>
-                    <router-link to="/notifications" aria-label="Notifikasi">
+                    <router-link to="/notifications" aria-label="Notifikasi" class="relative">
                         <Button variant="ghost" size="icon" title="Notifikasi" class="text-slate-600 hover:text-[#fc5000]">
                             <Bell class="w-4 h-4" />
                         </Button>
+                        <span
+                            v-if="unreadCount > 0"
+                            class="pointer-events-none absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#fc5000] text-white text-[10px] font-bold leading-none flex items-center justify-center ring-2 ring-white"
+                        >
+                            {{ unreadBadge }}
+                        </span>
                     </router-link>
                     <router-link to="/profile" class="flex items-center gap-2.5 pl-2 border-l border-slate-200 hover:opacity-80 transition-opacity">
                         <img
@@ -259,11 +310,19 @@ const handleLogout = async () => {
             <router-link
                 v-if="auth.isAuthenticated"
                 to="/notifications"
-                class="py-2 text-sm font-medium flex items-center gap-2 text-slate-700 hover:text-[#fc5000]"
+                class="py-2 text-sm font-medium flex items-center justify-between gap-2 text-slate-700 hover:text-[#fc5000]"
                 @click="mobileOpen = false"
             >
-                <Bell class="w-4 h-4 text-[#fc5000]" />
-                Notifikasi
+                <span class="flex items-center gap-2">
+                    <Bell class="w-4 h-4 text-[#fc5000]" />
+                    Notifikasi
+                </span>
+                <span
+                    v-if="unreadCount > 0"
+                    class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#fc5000] text-white text-[11px] font-bold flex items-center justify-center"
+                >
+                    {{ unreadBadge }}
+                </span>
             </router-link>
             <router-link
                 v-if="auth.isAuthenticated"
@@ -274,14 +333,22 @@ const handleLogout = async () => {
                 <User class="w-4 h-4 text-[#fc5000]" />
                 Profil Saya
             </router-link>
-            <a
+            <router-link
                 v-if="!auth.isAuthenticated"
-                href="/#layanan"
+                to="/#layanan"
                 class="py-2 text-sm font-medium text-slate-700 hover:text-[#fc5000]"
                 @click="mobileOpen = false"
             >
                 Layanan
-            </a>
+            </router-link>
+            <router-link
+                v-if="!auth.isAuthenticated"
+                to="/#cara-kerja"
+                class="py-2 text-sm font-medium text-slate-700 hover:text-[#fc5000]"
+                @click="mobileOpen = false"
+            >
+                Cara Kerja
+            </router-link>
             <hr class="border-slate-100 my-1" />
             <template v-if="auth.isAuthenticated">
                 <router-link

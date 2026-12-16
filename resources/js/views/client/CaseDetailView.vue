@@ -26,7 +26,8 @@ import {
     Hash,
     Tag,
     CircleDot,
-    Ban
+    Ban,
+    Star
 } from 'lucide-vue-next';
 
 const router = useRouter();
@@ -40,6 +41,23 @@ const actionError = ref(null);
 const actionSuccess = ref(null);
 const showDisputeForm = ref(false);
 const disputeReason = ref('');
+
+const docFile = ref(null);
+const docType = ref('evidence');
+const docKey = ref(0);
+const uploadingDoc = ref(false);
+
+const reviewRating = ref(5);
+const reviewComment = ref('');
+const submittingReview = ref(false);
+
+const docTypes = [
+    { value: 'evidence', label: 'Bukti / Lampiran' },
+    { value: 'contract', label: 'Kontrak / Perjanjian' },
+    { value: 'legal_letter', label: 'Surat Hukum / Somasi' },
+    { value: 'identification', label: 'Identitas' },
+    { value: 'other', label: 'Lainnya' },
+];
 
 const statusConfig = {
     submitted: { label: 'Diajukan', color: 'bg-blue-100 text-blue-700', step: 1 },
@@ -149,6 +167,51 @@ const handleCancelCase = async () => {
         return;
     }
     await handleAction('cancel', { cancellation_reason: 'Dibatalkan oleh klien.' });
+};
+
+const handleUploadDocument = async () => {
+    if (!docFile.value || uploadingDoc.value) return;
+    uploadingDoc.value = true;
+    actionError.value = null;
+    actionSuccess.value = null;
+    try {
+        const fd = new FormData();
+        fd.append('file', docFile.value);
+        fd.append('document_type', docType.value);
+        const res = await api.post(`/cases/${route.params.id}/documents`, fd, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        docFile.value = null;
+        docKey.value += 1;
+        actionSuccess.value = res.data?.message || 'Dokumen berhasil diunggah.';
+        await fetchCase();
+    } catch (err) {
+        const errors = err.response?.data?.errors;
+        actionError.value = errors ? Object.values(errors).flat()[0] : (err.response?.data?.message || 'Gagal mengunggah dokumen.');
+    } finally {
+        uploadingDoc.value = false;
+    }
+};
+
+const handleSubmitReview = async () => {
+    if (submittingReview.value) return;
+    submittingReview.value = true;
+    actionError.value = null;
+    actionSuccess.value = null;
+    try {
+        const res = await api.post(`/cases/${route.params.id}/review`, {
+            rating: reviewRating.value,
+            comment: reviewComment.value.trim() || null,
+        });
+        actionSuccess.value = res.data?.message || 'Terima kasih atas ulasan Anda.';
+        reviewComment.value = '';
+        await fetchCase();
+    } catch (err) {
+        const errors = err.response?.data?.errors;
+        actionError.value = errors ? Object.values(errors).flat()[0] : (err.response?.data?.message || 'Gagal menyimpan ulasan.');
+    } finally {
+        submittingReview.value = false;
+    }
 };
 
 onMounted(fetchCase);
@@ -371,14 +434,78 @@ onMounted(fetchCase);
                             </CardContent>
                         </Card>
 
+                        <!-- Client Rating & Review (when completed) -->
+                        <Card v-if="caseData.status === 'completed'" class="border border-amber-200 shadow-sm bg-amber-50/40">
+                            <CardContent class="p-6 space-y-4">
+                                <h3 class="font-semibold text-slate-900 flex items-center gap-2">
+                                    <Star class="w-4 h-4 text-amber-500 fill-amber-500" />
+                                    Ulasan &amp; Rating Penanganan
+                                </h3>
+
+                                <div v-if="caseData.review" class="bg-white rounded-xl p-4 border border-amber-200 space-y-2">
+                                    <div class="flex items-center gap-1" :aria-label="`Rating ${caseData.review.rating} dari 5`">
+                                        <Star
+                                            v-for="n in 5"
+                                            :key="n"
+                                            class="w-4 h-4"
+                                            :class="n <= caseData.review.rating ? 'text-amber-500 fill-amber-500' : 'text-slate-300'"
+                                        />
+                                        <span class="ml-2 text-xs font-semibold text-slate-700">{{ caseData.review.rating }}/5</span>
+                                    </div>
+                                    <p v-if="caseData.review.comment" class="text-sm text-slate-600 whitespace-pre-line">
+                                        {{ caseData.review.comment }}
+                                    </p>
+                                    <p v-else class="text-xs text-slate-400">Ulasan sudah dikirim.</p>
+                                </div>
+
+                                <form v-else @submit.prevent="handleSubmitReview" class="space-y-4">
+                                    <p class="text-sm text-slate-600">
+                                        Kasus Anda telah selesai. Berikan penilaian untuk membantu kualitas layanan Paralegal/Advokat RCI.
+                                    </p>
+                                    <div class="flex items-center gap-1.5">
+                                        <button
+                                            v-for="n in 5"
+                                            :key="n"
+                                            type="button"
+                                            @click="reviewRating = n"
+                                            :aria-label="`Beri ${n} bintang`"
+                                            class="p-1.5 rounded-lg hover:bg-amber-100 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"
+                                        >
+                                            <Star
+                                                class="w-6 h-6 transition-colors"
+                                                :class="n <= reviewRating ? 'text-amber-500 fill-amber-500' : 'text-slate-300'"
+                                            />
+                                        </button>
+                                        <span class="ml-2 text-sm font-semibold text-slate-700">{{ reviewRating }} / 5</span>
+                                    </div>
+                                    <Textarea
+                                        v-model="reviewComment"
+                                        rows="3"
+                                        maxlength="1000"
+                                        placeholder="Tulis pengalaman Anda selama penanganan kasus (opsional)..."
+                                        class="bg-white"
+                                    />
+                                    <Button
+                                        type="submit"
+                                        :disabled="submittingReview"
+                                        class="bg-[#fc5000] hover:bg-[#e04700] text-white rounded-full min-h-[44px] px-6 gap-2"
+                                    >
+                                        <Loader2 v-if="submittingReview" class="w-4 h-4 animate-spin" />
+                                        <Star v-else class="w-4 h-4" />
+                                        {{ submittingReview ? 'Mengirim...' : 'Kirim Rating & Ulasan' }}
+                                    </Button>
+                                </form>
+                            </CardContent>
+                        </Card>
+
                         <!-- Documents -->
-                        <Card v-if="caseData.documents && caseData.documents.length > 0" class="border border-slate-200 shadow-sm">
+                        <Card class="border border-slate-200 shadow-sm">
                             <CardContent class="p-6 space-y-4">
                                 <h3 class="font-semibold text-slate-900 flex items-center gap-2">
                                     <Upload class="w-4 h-4 text-[#fc5000]" />
-                                    Dokumen ({{ caseData.documents.length }})
+                                    Dokumen Pendukung ({{ caseData.documents?.length || 0 }})
                                 </h3>
-                                <div class="space-y-2">
+                                <div v-if="caseData.documents && caseData.documents.length > 0" class="space-y-2">
                                     <template v-for="doc in caseData.documents" :key="doc.id">
                                         <a
                                             v-if="doc.url || doc.file_url"
@@ -400,6 +527,46 @@ onMounted(fetchCase);
                                         </div>
                                     </template>
                                 </div>
+                                <p v-else class="text-xs text-slate-500">
+                                    Belum ada dokumen pendukung yang diunggah untuk kasus ini.
+                                </p>
+
+                                <form
+                                    v-if="!['completed', 'cancelled'].includes(caseData.status)"
+                                    @submit.prevent="handleUploadDocument"
+                                    class="pt-4 border-t border-slate-100 space-y-3"
+                                >
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <select
+                                            v-model="docType"
+                                            aria-label="Jenis dokumen"
+                                            class="h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700"
+                                        >
+                                            <option v-for="t in docTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
+                                        </select>
+                                        <input
+                                            :key="docKey"
+                                            type="file"
+                                            accept=".jpg,.jpeg,.png,.pdf,.doc,.docx"
+                                            @change="(e) => { docFile = e.target.files?.[0] || null; }"
+                                            class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 border border-slate-200 rounded-lg p-1.5 bg-white"
+                                        />
+                                    </div>
+                                    <div class="flex items-center justify-between gap-3 flex-wrap">
+                                        <span class="text-[11px] text-slate-400">Format: JPG, PNG, PDF, DOC, DOCX (maks. 10MB).</span>
+                                        <Button
+                                            type="submit"
+                                            size="sm"
+                                            variant="outline"
+                                            :disabled="!docFile || uploadingDoc"
+                                            class="rounded-full min-h-[40px] gap-1.5"
+                                        >
+                                            <Loader2 v-if="uploadingDoc" class="w-4 h-4 animate-spin" />
+                                            <Upload v-else class="w-4 h-4" />
+                                            {{ uploadingDoc ? 'Mengunggah...' : 'Unggah Dokumen' }}
+                                        </Button>
+                                    </div>
+                                </form>
                             </CardContent>
                         </Card>
                     </div>

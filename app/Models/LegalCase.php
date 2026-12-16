@@ -133,6 +133,11 @@ class LegalCase extends Model
         return $this->hasMany(CaseDocument::class, 'case_id');
     }
 
+    public function review(): HasOne
+    {
+        return $this->hasOne(Review::class, 'case_id');
+    }
+
     /**
      * Chat messages for this case.
      */
