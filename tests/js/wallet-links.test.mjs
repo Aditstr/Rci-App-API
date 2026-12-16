@@ -14,8 +14,8 @@ const walletView = readFileSync(
 );
 
 test('membership top-up link points at the client wallet page', () => {
-    assert.match(membershipView, /href="\/client\/wallet"/);
-    assert.doesNotMatch(membershipView, /href="\/wallet"/);
+    assert.match(membershipView, /to="\/client\/wallet"/);
+    assert.doesNotMatch(membershipView, /(?:href|to)="\/wallet"/);
 });
 
 test('wallet page links back to the membership page', () => {

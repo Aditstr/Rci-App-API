@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Textarea } from '@/components/ui/textarea';
 import {
     ArrowLeft,
     MessageSquare,
@@ -36,25 +37,38 @@ const loading = ref(true);
 const error = ref(null);
 const actionLoading = ref(null); // 'approve' | 'reject' | 'cancel' | 'confirm' | 'dispute'
 const actionError = ref(null);
+const actionSuccess = ref(null);
+const showDisputeForm = ref(false);
+const disputeReason = ref('');
 
 const statusConfig = {
     submitted: { label: 'Diajukan', color: 'bg-blue-100 text-blue-700', step: 1 },
+    pending: { label: 'Menunggu', color: 'bg-blue-100 text-blue-700', step: 1 },
     assigned: { label: 'Ditugaskan', color: 'bg-indigo-100 text-indigo-700', step: 2 },
+    active: { label: 'Aktif', color: 'bg-amber-100 text-amber-700', step: 3 },
     in_progress: { label: 'Dalam Proses', color: 'bg-amber-100 text-amber-700', step: 3 },
-    quoted: { label: 'Menunggu Persetujuan', color: 'bg-orange-100 text-orange-700', step: 3 },
-    expert_completed: { label: 'Menunggu Konfirmasi', color: 'bg-teal-100 text-teal-700', step: 4 },
+    reviewing: { label: 'Direview', color: 'bg-amber-100 text-amber-700', step: 3 },
+    on_hold: { label: 'Ditunda', color: 'bg-slate-200 text-slate-700', step: 3 },
+    escalated: { label: 'Dieskalasi ke Advokat', color: 'bg-orange-100 text-orange-700', step: 3 },
+    awaiting_confirmation: { label: 'Menunggu Konfirmasi', color: 'bg-teal-100 text-teal-700', step: 4 },
     completed: { label: 'Selesai', color: 'bg-emerald-100 text-emerald-700', step: 5 },
     cancelled: { label: 'Dibatalkan', color: 'bg-red-100 text-red-700', step: -1 },
-    disputed: { label: 'Sengketa', color: 'bg-red-100 text-red-700', step: -1 },
+    dispute: { label: 'Sengketa', color: 'bg-red-100 text-red-700', step: -1 },
 };
 
 const timelineSteps = [
     { key: 'submitted', label: 'Diajukan', icon: FileText },
     { key: 'assigned', label: 'Ditugaskan', icon: User },
     { key: 'in_progress', label: 'Dalam Proses', icon: Clock },
-    { key: 'expert_completed', label: 'Selesai Expert', icon: CheckCircle2 },
+    { key: 'awaiting_confirmation', label: 'Selesai Expert', icon: CheckCircle2 },
     { key: 'completed', label: 'Selesai', icon: ShieldCheck },
 ];
+
+const expertSpecializations = computed(() => {
+    const tags = caseData.value?.expert?.expert_profile?.specialization_tags;
+    if (Array.isArray(tags)) return tags.filter(Boolean).join(', ');
+    return typeof tags === 'string' ? tags : '';
+});
 
 const currentStep = computed(() => {
     if (!caseData.value) return 0;
@@ -97,6 +111,7 @@ const fetchCase = async () => {
 const handleAction = async (action, payload = {}) => {
     actionLoading.value = action;
     actionError.value = null;
+    actionSuccess.value = null;
     try {
         const endpoints = {
             approve: `/cases/${route.params.id}/quotation/approve`,
@@ -105,13 +120,35 @@ const handleAction = async (action, payload = {}) => {
             confirm: `/cases/${route.params.id}/confirm-completion`,
             dispute: `/cases/${route.params.id}/dispute`,
         };
-        await api.post(endpoints[action], payload);
-        await fetchCase(); // Refresh
+        const res = await api.post(endpoints[action], payload);
+        actionSuccess.value = res.data?.message || 'Aksi berhasil diproses.';
+        if (action === 'dispute') {
+            showDisputeForm.value = false;
+            disputeReason.value = '';
+        }
+        await fetchCase();
     } catch (err) {
-        actionError.value = err.response?.data?.message || 'Aksi gagal. Silakan coba lagi.';
+        const errors = err.response?.data?.errors;
+        actionError.value = errors ? Object.values(errors).flat()[0] : (err.response?.data?.message || 'Aksi gagal. Silakan coba lagi.');
     } finally {
         actionLoading.value = null;
     }
+};
+
+const handleDisputeSubmit = async () => {
+    const reason = disputeReason.value.trim();
+    if (!reason) {
+        actionError.value = 'Mohon isi alasan keberatan terlebih dahulu.';
+        return;
+    }
+    await handleAction('dispute', { dispute_reason: reason });
+};
+
+const handleCancelCase = async () => {
+    if (!window.confirm('Yakin ingin membatalkan kasus ini? Jika ada dana escrow yang tertahan, dana akan dikembalikan ke dompet Anda.')) {
+        return;
+    }
+    await handleAction('cancel', { cancellation_reason: 'Dibatalkan oleh klien.' });
 };
 
 onMounted(fetchCase);
@@ -204,7 +241,12 @@ onMounted(fetchCase);
                     </div>
                 </Card>
 
-                <!-- Action Error -->
+                <!-- Action Feedback -->
+                <Alert v-if="actionSuccess" class="border-emerald-200 bg-emerald-50 text-emerald-900">
+                    <CheckCircle2 class="w-4 h-4 text-emerald-600" />
+                    <AlertDescription>{{ actionSuccess }}</AlertDescription>
+                </Alert>
+
                 <Alert v-if="actionError" variant="destructive">
                     <AlertTriangle class="w-4 h-4" />
                     <AlertDescription>{{ actionError }}</AlertDescription>
@@ -227,8 +269,8 @@ onMounted(fetchCase);
                             </CardContent>
                         </Card>
 
-                        <!-- Quotation Card (if quoted) -->
-                        <Card v-if="caseData.status === 'quoted' && caseData.proposed_fee" class="border-2 border-orange-300 shadow-sm bg-orange-50/50">
+                        <!-- Quotation Card (pending client approval) -->
+                        <Card v-if="caseData.quotation_status === 'pending_client_approval' && caseData.proposed_fee" class="border-2 border-orange-300 shadow-sm bg-orange-50/50">
                             <CardContent class="p-6 space-y-4">
                                 <h3 class="font-semibold text-slate-900 flex items-center gap-2">
                                     <DollarSign class="w-4 h-4 text-orange-600" />
@@ -242,21 +284,21 @@ onMounted(fetchCase);
                                         {{ caseData.fee_notes }}
                                     </p>
                                 </div>
-                                <div class="flex gap-3">
+                                <div class="flex flex-col sm:flex-row gap-3">
                                     <Button
                                         @click="handleAction('approve')"
                                         :disabled="actionLoading !== null"
-                                        class="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 flex-1"
+                                        class="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 flex-1 min-h-[44px]"
                                     >
                                         <Loader2 v-if="actionLoading === 'approve'" class="w-4 h-4 animate-spin" />
                                         <CheckCircle2 v-else class="w-4 h-4" />
-                                        Setujui
+                                        Setujui Penawaran
                                     </Button>
                                     <Button
-                                        @click="handleAction('reject')"
+                                        @click="handleAction('reject', { reason: 'Penawaran ditolak oleh klien.' })"
                                         :disabled="actionLoading !== null"
                                         variant="outline"
-                                        class="gap-2 border-red-300 text-red-600 hover:bg-red-50 flex-1"
+                                        class="gap-2 border-red-300 text-red-600 hover:bg-red-50 flex-1 min-h-[44px]"
                                     >
                                         <XCircle class="w-4 h-4" />
                                         Tolak
@@ -266,34 +308,65 @@ onMounted(fetchCase);
                         </Card>
 
                         <!-- Completion Actions -->
-                        <Card v-if="caseData.status === 'expert_completed'" class="border-2 border-teal-300 shadow-sm bg-teal-50/50">
+                        <Card v-if="caseData.status === 'awaiting_confirmation'" class="border-2 border-teal-300 shadow-sm bg-teal-50/50">
                             <CardContent class="p-6 space-y-4">
                                 <h3 class="font-semibold text-slate-900 flex items-center gap-2">
                                     <CheckCircle2 class="w-4 h-4 text-teal-600" />
                                     Expert Telah Menyelesaikan Kasus
                                 </h3>
                                 <p class="text-sm text-slate-600">
-                                    Paralegal/Advokat telah menandai kasus ini sebagai selesai. Silakan konfirmasi atau ajukan sengketa jika ada masalah.
+                                    Paralegal/Advokat telah menandai kasus ini sebagai selesai. Silakan tinjau hasil pekerjaan lalu konfirmasi atau ajukan sengketa jika ada ketidaksesuaian.
                                 </p>
-                                <div class="flex gap-3">
+                                <div v-if="caseData.completion_notes" class="bg-white rounded-xl p-4 border border-teal-200 text-sm text-slate-700 whitespace-pre-line">
+                                    <p class="text-xs font-semibold uppercase tracking-wider text-teal-700 mb-1">Catatan Penyelesaian</p>
+                                    {{ caseData.completion_notes }}
+                                </div>
+                                <div class="flex flex-col sm:flex-row gap-3">
                                     <Button
                                         @click="handleAction('confirm')"
                                         :disabled="actionLoading !== null"
-                                        class="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 flex-1"
+                                        class="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 flex-1 min-h-[44px]"
                                     >
                                         <Loader2 v-if="actionLoading === 'confirm'" class="w-4 h-4 animate-spin" />
                                         <CheckCircle2 v-else class="w-4 h-4" />
                                         Konfirmasi Selesai
                                     </Button>
                                     <Button
-                                        @click="handleAction('dispute', { reason: 'Klien tidak puas dengan hasil' })"
+                                        @click="showDisputeForm = !showDisputeForm"
                                         :disabled="actionLoading !== null"
                                         variant="outline"
-                                        class="gap-2 border-red-300 text-red-600 hover:bg-red-50 flex-1"
+                                        class="gap-2 border-red-300 text-red-600 hover:bg-red-50 flex-1 min-h-[44px]"
                                     >
                                         <AlertTriangle class="w-4 h-4" />
-                                        Sengketa
+                                        Ajukan Sengketa
                                     </Button>
+                                </div>
+
+                                <div v-if="showDisputeForm" class="pt-3 border-t border-teal-200 space-y-3">
+                                    <label for="dispute-reason" class="text-xs font-semibold uppercase tracking-wider text-slate-700">
+                                        Alasan Keberatan / Sengketa
+                                    </label>
+                                    <Textarea
+                                        id="dispute-reason"
+                                        v-model="disputeReason"
+                                        rows="3"
+                                        placeholder="Jelaskan ketidaksesuaian hasil penanganan kasus agar tim admin dapat meninjau..."
+                                    />
+                                    <div class="flex justify-end gap-2">
+                                        <Button type="button" variant="outline" size="sm" @click="showDisputeForm = false" class="min-h-[40px]">
+                                            Batal
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            :disabled="actionLoading !== null || !disputeReason.trim()"
+                                            @click="handleDisputeSubmit"
+                                            class="bg-red-600 hover:bg-red-700 text-white min-h-[40px] gap-1.5"
+                                        >
+                                            <Loader2 v-if="actionLoading === 'dispute'" class="w-4 h-4 animate-spin" />
+                                            Kirim Keberatan
+                                        </Button>
+                                    </div>
                                 </div>
                             </CardContent>
                         </Card>
@@ -306,17 +379,26 @@ onMounted(fetchCase);
                                     Dokumen ({{ caseData.documents.length }})
                                 </h3>
                                 <div class="space-y-2">
-                                    <a
-                                        v-for="doc in caseData.documents"
-                                        :key="doc.id"
-                                        :href="doc.url || doc.file_url || '#'"
-                                        target="_blank"
-                                        class="flex items-center gap-3 p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors text-sm"
-                                    >
-                                        <FileText class="w-4 h-4 text-slate-500 shrink-0" />
-                                        <span class="text-slate-700 truncate flex-1">{{ doc.original_name || doc.filename || 'Dokumen' }}</span>
-                                        <ChevronRight class="w-4 h-4 text-slate-400" />
-                                    </a>
+                                    <template v-for="doc in caseData.documents" :key="doc.id">
+                                        <a
+                                            v-if="doc.url || doc.file_url"
+                                            :href="doc.url || doc.file_url"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="flex items-center gap-3 p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors text-sm"
+                                        >
+                                            <FileText class="w-4 h-4 text-slate-500 shrink-0" />
+                                            <span class="text-slate-700 truncate flex-1">{{ doc.file_name || doc.original_name || doc.filename || 'Dokumen' }}</span>
+                                            <ChevronRight class="w-4 h-4 text-slate-400" />
+                                        </a>
+                                        <div
+                                            v-else
+                                            class="flex items-center gap-3 p-3 bg-slate-50 rounded-lg text-sm"
+                                        >
+                                            <FileText class="w-4 h-4 text-[#fc5000] shrink-0" />
+                                            <span class="text-slate-700 truncate flex-1">{{ doc.file_name || doc.original_name || doc.filename || 'Dokumen' }}</span>
+                                        </div>
+                                    </template>
                                 </div>
                             </CardContent>
                         </Card>
@@ -360,8 +442,8 @@ onMounted(fetchCase);
                                     </div>
                                 </div>
                                 <div v-if="caseData.expert.expert_profile" class="text-xs text-slate-500 space-y-1 pt-2 border-t border-slate-100">
-                                    <p v-if="caseData.expert.expert_profile.specialization">
-                                        <strong>Spesialisasi:</strong> {{ caseData.expert.expert_profile.specialization }}
+                                    <p v-if="expertSpecializations">
+                                        <strong>Spesialisasi:</strong> {{ expertSpecializations }}
                                     </p>
                                     <p v-if="caseData.expert.expert_profile.license_number">
                                         <strong>Lisensi:</strong> {{ caseData.expert.expert_profile.license_number }}
@@ -373,10 +455,10 @@ onMounted(fetchCase);
                         <!-- Cancel Button -->
                         <Button
                             v-if="['submitted', 'assigned'].includes(caseData.status)"
-                            @click="handleAction('cancel', { reason: 'Dibatalkan oleh klien' })"
+                            @click="handleCancelCase"
                             :disabled="actionLoading !== null"
                             variant="outline"
-                            class="w-full gap-2 border-red-200 text-red-600 hover:bg-red-50 rounded-xl"
+                            class="w-full gap-2 border-red-200 text-red-600 hover:bg-red-50 rounded-xl min-h-[44px]"
                         >
                             <Ban class="w-4 h-4" />
                             Batalkan Kasus

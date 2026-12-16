@@ -383,9 +383,9 @@ onMounted(async () => {
                 <p class="mt-2 text-sm text-black/60">
                     Akun Anda terdaftar sebagai {{ auth.role || 'pengguna' }}.
                 </p>
-                <a :href="dashboardFor(auth.role)" class="mt-5 inline-block">
+                <router-link :to="dashboardFor(auth.role)" class="mt-5 inline-block">
                     <Button>Buka dashboard saya</Button>
-                </a>
+                </router-link>
             </Card>
 
             <Card v-else-if="accessState === 'unverified'" class="max-w-xl mx-auto p-6 sm:p-8 bg-white border-black/10">
@@ -402,11 +402,11 @@ onMounted(async () => {
                     </span>
                 </p>
                 <p v-else class="mt-2 text-sm text-black/60">
-                    Dokumen KTP dan ijazah belum lengkap. Unggah dokumen untuk memulai verifikasi.
+                    Kartu anggota paralegal belum diunggah. Unggah kartu anggota untuk memulai verifikasi.
                 </p>
-                <a href="/paralegal/verification" class="mt-5 inline-block">
+                <router-link to="/paralegal/verification" class="mt-5 inline-block">
                     <Button>Buka Halaman Verifikasi</Button>
-                </a>
+                </router-link>
             </Card>
 
             <div v-else class="space-y-6">
@@ -420,9 +420,11 @@ onMounted(async () => {
                         </p>
                     </div>
                     <div>
-                        <Button as-child variant="outline" class="min-h-[44px] border-black/20">
-                            <a href="/paralegal/marketplace">Lihat Marketplace</a>
-                        </Button>
+                        <router-link to="/paralegal/marketplace">
+                            <Button variant="outline" class="min-h-[44px] border-black/20">
+                                Lihat Marketplace
+                            </Button>
+                        </router-link>
                     </div>
                 </div>
 
@@ -625,12 +627,12 @@ onMounted(async () => {
                                     </Button>
                                 </div>
 
-                                <a
-                                    :href="`/paralegal/cases/${item.id}`"
+                                <router-link
+                                    :to="`/paralegal/cases/${item.id}`"
                                     class="mt-3 inline-flex min-h-[44px] items-center text-xs font-semibold text-[#070607] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fc5000] focus-visible:ring-offset-2"
                                 >
                                     Buka ruang kerja
-                                </a>
+                                </router-link>
                             </article>
 
                             <Button

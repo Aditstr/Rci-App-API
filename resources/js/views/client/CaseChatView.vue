@@ -283,7 +283,6 @@ onBeforeUnmount(() => {
                         placeholder="Ketik pesan..."
                         class="flex-1 bg-slate-50 border-slate-200"
                         :disabled="sending"
-                        @keyup.enter.prevent="handleSend"
                     />
                     <Button
                         type="submit"

@@ -366,10 +366,10 @@ onMounted(load);
                                     <p class="text-sm text-red-600">
                                         Kurang {{ formatRupiah(shortfall) }} dari harga membership.
                                     </p>
-                                    <a href="/client/wallet" class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#fc5000] underline underline-offset-4 mt-2 min-h-[44px]">
+                                    <router-link to="/client/wallet" class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#fc5000] underline underline-offset-4 mt-2 min-h-[44px]">
                                         Top up saldo wallet
                                         <ArrowRight class="w-4 h-4" />
-                                    </a>
+                                    </router-link>
                                 </div>
                             </template>
                         </section>

@@ -263,6 +263,7 @@ const handleLogout = async () => {
                 Profil Saya
             </router-link>
             <a
+                v-if="!auth.isAuthenticated"
                 href="/#layanan"
                 class="py-2 text-sm font-medium text-slate-700 hover:text-[#fc5000]"
                 @click="mobileOpen = false"

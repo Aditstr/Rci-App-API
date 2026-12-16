@@ -6,9 +6,8 @@ import AppFooter from '@/components/AppFooter.vue';
 
 const route = useRoute();
 
-// Show navbar on all routes except login/register if desired, or show everywhere
 const showNavbar = computed(() => {
-    return !['login', 'register'].includes(route.name);
+    return !['login', 'register', 'forgot-password', 'reset-password', 'check-email', 'auth.verified', 'auth.google.callback'].includes(route.name);
 });
 </script>
 

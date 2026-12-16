@@ -33,6 +33,34 @@ const stats = ref({
     total: 0,
 });
 
+const ACTIVE_STATUSES = [
+    'submitted',
+    'pending',
+    'assigned',
+    'active',
+    'in_progress',
+    'reviewing',
+    'on_hold',
+    'escalated',
+    'awaiting_confirmation',
+    'dispute',
+];
+
+const statusLabel = (status) => ({
+    submitted: 'Diajukan',
+    pending: 'Menunggu',
+    assigned: 'Ditugaskan',
+    active: 'Aktif',
+    in_progress: 'Diproses',
+    reviewing: 'Direview',
+    on_hold: 'Ditunda',
+    escalated: 'Dieskalasi',
+    awaiting_confirmation: 'Menunggu Konfirmasi',
+    completed: 'Selesai',
+    cancelled: 'Dibatalkan',
+    dispute: 'Sengketa',
+}[status] || status);
+
 const formatCurrency = (val) => {
     return new Intl.NumberFormat('id-ID', {
         style: 'currency',
@@ -60,7 +88,7 @@ const fetchDashboardData = async () => {
         cases.value = Array.isArray(casePayload) ? casePayload : (Array.isArray(casePayload?.data) ? casePayload.data : []);
 
         stats.value.total = cases.value.length;
-        stats.value.active = cases.value.filter(c => ['open', 'in_progress', 'quoted', 'assigned'].includes(c.status)).length;
+        stats.value.active = cases.value.filter(c => ACTIVE_STATUSES.includes(c.status)).length;
         stats.value.completed = cases.value.filter(c => c.status === 'completed').length;
     } catch (err) {
         console.error('Failed to load dashboard data:', err);
@@ -261,7 +289,7 @@ onMounted(() => {
                                     <td class="py-4 text-black/70">{{ c.category || 'Perdata' }}</td>
                                     <td class="py-4">
                                         <Badge :variant="c.status === 'completed' ? 'success' : 'default'">
-                                            {{ c.status }}
+                                            {{ statusLabel(c.status) }}
                                         </Badge>
                                     </td>
                                     <td class="py-4 text-black/60 text-xs">{{ c.created_at ? new Date(c.created_at).toLocaleDateString('id-ID') : '-' }}</td>
@@ -285,7 +313,7 @@ onMounted(() => {
                                     {{ c.title || 'Kasus Hukum' }}
                                 </h4>
                                 <Badge :variant="c.status === 'completed' ? 'success' : 'default'" class="shrink-0 text-[10px]">
-                                    {{ c.status }}
+                                    {{ statusLabel(c.status) }}
                                 </Badge>
                             </div>
                             <div class="flex items-center justify-between text-xs text-black/60">

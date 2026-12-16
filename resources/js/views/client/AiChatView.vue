@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import api from '@/services/api';
 import { quotaLabel } from '@/utils/ai-quota';
+import { formatMarkdown } from '@/utils/format-markdown';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -23,8 +24,8 @@ import {
 const route = useRoute();
 const auth = useAuthStore();
 
-const STORAGE_KEY = `rci_ai_chat_${auth.user?.id ?? 'guest'}`;
 const MAX_STORED = 100;
+const storageKey = computed(() => `rci_ai_chat_${auth.user?.id ?? 'guest'}`);
 
 const greeting = () => ({
     role: 'assistant',
@@ -32,20 +33,24 @@ const greeting = () => ({
     time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
 });
 
-const loadStored = () => {
+const loadStored = (key) => {
     try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        const saved = JSON.parse(localStorage.getItem(key) || 'null');
         return Array.isArray(saved) && saved.length ? saved : null;
     } catch {
         return null;
     }
 };
 
-const messages = ref(loadStored() ?? [greeting()]);
+const messages = ref(loadStored(storageKey.value) ?? [greeting()]);
+
+watch(storageKey, (nextKey) => {
+    messages.value = loadStored(nextKey) ?? [greeting()];
+});
 
 watch(messages, (value) => {
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(value.slice(-MAX_STORED)));
+        localStorage.setItem(storageKey.value, JSON.stringify(value.slice(-MAX_STORED)));
     } catch {
         // storage full or unavailable; chat still works in memory
     }
@@ -242,15 +247,16 @@ onMounted(() => {
 
                         <div
                             :class="[
-                                'p-4 rounded-3xl text-sm leading-relaxed whitespace-pre-line shadow-xs',
+                                'p-4 rounded-3xl text-sm leading-relaxed shadow-xs',
                                 msg.role === 'user'
-                                    ? 'bg-[#fc5000] text-white rounded-tr-none'
+                                    ? 'bg-[#fc5000] text-white rounded-tr-none whitespace-pre-line'
                                     : msg.isError
-                                    ? 'bg-red-50 text-red-700 border border-red-200 rounded-tl-none'
+                                    ? 'bg-red-50 text-red-700 border border-red-200 rounded-tl-none whitespace-pre-line'
                                     : 'bg-white text-[#070607] border border-black/5 rounded-tl-none'
                             ]"
                         >
-                            {{ msg.content }}
+                            <div v-if="msg.role === 'assistant' && !msg.isError" v-html="formatMarkdown(msg.content)" />
+                            <template v-else>{{ msg.content }}</template>
                             <router-link
                                 v-if="msg.action"
                                 :to="msg.action.to"

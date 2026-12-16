@@ -10,8 +10,8 @@ Route::get('/swagger.yaml', function () {
     return response()->file(public_path('swagger.yaml'));
 });
 
-// ─── Google OAuth Hash Callback ───────────────────────
-Route::get('/auth/google/callback', fn() => view('auth.google-callback'));
+// ─── Google OAuth Hash Callback (Vue SPA) ─────────────
+Route::get('/auth/google/callback', fn() => view('app'));
 
 // ─── Vue 3 SPA Primary Routes ─────────────────────────
 Route::get('/', fn() => view('app'));

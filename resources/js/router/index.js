@@ -57,6 +57,11 @@ const routes = [
         name: 'auth.verified',
         component: () => import('@/views/auth/EmailVerifiedView.vue'),
     },
+    {
+        path: '/auth/google/callback',
+        name: 'auth.google.callback',
+        component: () => import('@/views/auth/GoogleCallbackView.vue'),
+    },
     // ── Client Routes ──
     {
         path: '/kritik-saran',
@@ -290,7 +295,7 @@ router.beforeEach(async (to, from, next) => {
     if (to.meta.requiresAuth && !token) {
         next({ name: 'login', query: { redirect: to.fullPath } });
     } else if (to.meta.guestOnly && token) {
-        next({ name: 'client.dashboard' });
+        next({ name: dashboardFor(user?.role) });
     } else {
         next();
     }
