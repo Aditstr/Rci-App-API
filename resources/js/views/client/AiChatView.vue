@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, nextTick } from 'vue';
+import { ref, computed, onMounted, nextTick, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import api from '@/services/api';
@@ -23,13 +23,39 @@ import {
 const route = useRoute();
 const auth = useAuthStore();
 
-const messages = ref([
-    {
-        role: 'assistant',
-        content: 'Halo! Saya adalah **RCI AI Legal Assistant** siap memberikan analisis awal dan referensi hukum perundang-undangan Indonesia. Ada masalah hukum apa yang bisa saya bantu diskusikan hari ini?',
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    },
-]);
+const STORAGE_KEY = `rci_ai_chat_${auth.user?.id ?? 'guest'}`;
+const MAX_STORED = 100;
+
+const greeting = () => ({
+    role: 'assistant',
+    content: 'Halo! Saya adalah **RCI AI Legal Assistant** siap memberikan analisis awal dan referensi hukum perundang-undangan Indonesia. Ada masalah hukum apa yang bisa saya bantu diskusikan hari ini?',
+    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+});
+
+const loadStored = () => {
+    try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        return Array.isArray(saved) && saved.length ? saved : null;
+    } catch {
+        return null;
+    }
+};
+
+const messages = ref(loadStored() ?? [greeting()]);
+
+watch(messages, (value) => {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(value.slice(-MAX_STORED)));
+    } catch {
+        // storage full or unavailable; chat still works in memory
+    }
+}, { deep: true });
+
+const resetChat = () => {
+    if (sending.value) return;
+    messages.value = [greeting()];
+    usage.value = null;
+};
 
 const inputPrompt = ref('');
 const sending = ref(false);
@@ -145,6 +171,7 @@ const handleSend = async (customText = null) => {
 };
 
 onMounted(() => {
+    scrollToBottom();
     if (route.query.q) {
         inputPrompt.value = String(route.query.q);
         handleSend();
@@ -174,10 +201,24 @@ onMounted(() => {
                     </div>
                 </div>
 
-                <Badge variant="secondary" class="gap-1.5 text-xs">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    Online
-                </Badge>
+                <div class="flex items-center gap-2">
+                    <Button
+                        v-if="messages.length > 1"
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        class="gap-1.5 text-xs min-h-[44px]"
+                        :disabled="sending"
+                        @click="resetChat"
+                    >
+                        <RefreshCw class="w-3.5 h-3.5" />
+                        Percakapan baru
+                    </Button>
+                    <Badge variant="secondary" class="gap-1.5 text-xs">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        Online
+                    </Badge>
+                </div>
             </div>
 
             <!-- Chat message container -->

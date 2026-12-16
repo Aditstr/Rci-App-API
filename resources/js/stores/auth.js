@@ -122,6 +122,9 @@ export const useAuthStore = defineStore('auth', {
                 this.user = null;
                 localStorage.removeItem('rci_token');
                 localStorage.removeItem('rci_user');
+        Object.keys(localStorage)
+            .filter((key) => key.startsWith('rci_ai_chat'))
+            .forEach((key) => localStorage.removeItem(key));
             }
         },
     },
