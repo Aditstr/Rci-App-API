@@ -9,6 +9,7 @@ use App\Models\LegalCase;
 use App\Models\Review;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ReviewController extends Controller
 {
@@ -56,15 +57,14 @@ class ReviewController extends Controller
             ], 422);
         }
 
-        // 4. Create the review
-        // (This will trigger the ReviewObserver to update the expert's rating)
-        $review = Review::create([
+        // Wrap creation + observer rating recalculation atomically.
+        $review = DB::transaction(fn () => Review::create([
             'case_id'   => $case->id,
             'client_id' => $user->id,
             'expert_id' => $case->expert_id,
             'rating'    => $request->input('rating'),
             'comment'   => $request->input('comment'),
-        ]);
+        ]));
 
         return response()->json([
             'success' => true,

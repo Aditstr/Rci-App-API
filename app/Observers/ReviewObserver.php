@@ -60,7 +60,7 @@ class ReviewObserver
             ->count();
 
         $expertProfile->update([
-            'rating'                 => $avgRating ? round($avgRating, 2) : 0.00,
+            'rating'                 => $avgRating !== null ? round((float) $avgRating, 2) : 0.00,
             'successful_cases_count' => $successfulCases,
         ]);
     }
