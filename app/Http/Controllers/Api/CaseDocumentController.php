@@ -10,11 +10,65 @@ use App\Http\Requests\UploadDocumentRequest;
 use App\Models\CaseDocument;
 use App\Models\LegalCase;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CaseDocumentController extends Controller
 {
+    private const INLINE_SAFE_MIMES = [
+        'application/pdf',
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'image/gif',
+    ];
+
+    /**
+     * Stream or download a private case document for authorized participants.
+     *
+     * GET /api/v1/cases/{case_id}/documents/{document_id}
+     * GET /api/v1/expert/cases/{case_id}/documents/{document_id}
+     */
+    public function show(Request $request, $case_id, $document_id): StreamedResponse
+    {
+        $case = LegalCase::findOrFail($case_id);
+
+        if ($case->consultation_status !== null) {
+            abort(404);
+        }
+
+        if (! $request->user()?->isAdmin()) {
+            Gate::authorize('view', $case);
+        }
+
+        $document = CaseDocument::where('case_id', $case->id)->findOrFail($document_id);
+
+        $diskName = config('filesystems.default', 'local');
+        if (! Storage::disk($diskName)->exists($document->file_path)) {
+            if (Storage::disk('local')->exists($document->file_path)) {
+                $diskName = 'local';
+            } else {
+                abort(404, 'File dokumen tidak ditemukan di penyimpanan.');
+            }
+        }
+
+        $mime = $document->file_type ?: (Storage::disk($diskName)->mimeType($document->file_path) ?: 'application/octet-stream');
+        $allowInline = $request->boolean('inline') && in_array(strtolower($mime), self::INLINE_SAFE_MIMES, true);
+
+        if ($allowInline) {
+            return Storage::disk($diskName)->response($document->file_path, $document->file_name, [
+                'Content-Type' => $mime,
+                'X-Content-Type-Options' => 'nosniff',
+            ], 'inline');
+        }
+
+        return Storage::disk($diskName)->download($document->file_path, $document->file_name, [
+            'Content-Type' => $mime,
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
     /**
      * Upload a document for a specific case.
      * 

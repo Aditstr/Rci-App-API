@@ -179,8 +179,9 @@ Route::prefix('v1')->group(function () {
         Route::get('/{id}', [CaseController::class, 'show'])->name('api.v1.cases.show');
         Route::post('/', [CaseController::class, 'store'])->name('api.v1.cases.store');
 
-        // Document Upload
+        // Document Upload & Download
         Route::post('/{case_id}/documents', [CaseDocumentController::class, 'store'])->name('api.v1.cases.documents.store');
+        Route::get('/{case_id}/documents/{document_id}', [CaseDocumentController::class, 'show'])->name('api.v1.cases.documents.show');
 
         // Quotation Approval / Rejection
         Route::post('/{id}/quotation/approve', [CaseController::class, 'approveQuotation'])->name('api.v1.cases.quotation.approve');
@@ -213,8 +214,9 @@ Route::prefix('v1')->group(function () {
         Route::post('/{id}/messages', [ChatController::class, 'store'])->name('api.v1.expert.cases.messages.store');
         Route::put('/{id}/messages/read', [ChatController::class, 'markAsRead'])->name('api.v1.expert.cases.messages.read');
 
-        // Document Upload
+        // Document Upload & Download
         Route::post('/{case_id}/documents', [CaseDocumentController::class, 'store'])->name('api.v1.expert.cases.documents.store');
+        Route::get('/{case_id}/documents/{document_id}', [CaseDocumentController::class, 'show'])->name('api.v1.expert.cases.documents.show');
 
         // Case Completion Flow (Expert action)
         Route::post('/{id}/complete', [CaseCompletionController::class, 'expertComplete'])->name('api.v1.expert.cases.complete');

@@ -3,13 +3,14 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import api from '@/services/api';
+import { isPreviewableDocument, openCaseDocument } from '@/utils/case-document';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import { ArrowLeft, Send, Upload, CheckCircle2, ArrowUpRight, AlertCircle, FileText, Loader2, RefreshCw } from 'lucide-vue-next';
+import { ArrowLeft, Send, Upload, CheckCircle2, ArrowUpRight, AlertCircle, FileText, Loader2, RefreshCw, Eye, Download } from 'lucide-vue-next';
 
 const route = useRoute();
 const router = useRouter();
@@ -31,6 +32,7 @@ let pollTimer = null;
 const docFile = ref(null);
 const docKey = ref(0);
 const uploadingDoc = ref(false);
+const openingDocId = ref(null);
 
 const completionNotes = ref('');
 const showCompleteForm = ref(false);
@@ -145,6 +147,19 @@ const handleComplete = async () => {
         actionErr.value = err.response?.data?.message || 'Gagal menandai kasus selesai.';
     } finally {
         completing.value = false;
+    }
+};
+
+const handleOpenDocument = async (doc, preview = false) => {
+    if (openingDocId.value) return;
+    actionErr.value = '';
+    openingDocId.value = doc.id;
+    try {
+        await openCaseDocument(api, `/expert/cases/${route.params.id}/documents/${doc.id}`, doc, { preview });
+    } catch (err) {
+        actionErr.value = err.response?.data?.message || 'Gagal membuka dokumen kasus.';
+    } finally {
+        openingDocId.value = null;
     }
 };
 
@@ -303,9 +318,38 @@ onBeforeUnmount(() => {
                                 Belum ada dokumen pada kasus ini.
                             </div>
                             <ul v-else class="space-y-2">
-                                <li v-for="doc in caseData.documents" :key="doc.id" class="flex items-center gap-2 text-xs text-[#070607] p-2 rounded-lg bg-[#f7f6f2]">
-                                    <FileText class="w-4 h-4 text-[#fc5000] shrink-0" />
-                                    <span class="truncate">{{ doc.file_name }}</span>
+                                <li v-for="doc in caseData.documents" :key="doc.id" class="flex items-center justify-between gap-2 text-xs text-[#070607] p-2.5 rounded-lg bg-[#f7f6f2]">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <FileText class="w-4 h-4 text-[#fc5000] shrink-0" />
+                                        <span class="truncate font-medium" :title="doc.file_name">{{ doc.file_name }}</span>
+                                    </div>
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        <Button
+                                            v-if="isPreviewableDocument(doc)"
+                                            type="button"
+                                            size="sm"
+                                            variant="ghost"
+                                            :disabled="openingDocId === doc.id"
+                                            @click="handleOpenDocument(doc, true)"
+                                            title="Lihat dokumen"
+                                            class="h-8 px-2 text-xs text-[#fc5000] hover:bg-orange-50"
+                                        >
+                                            <Loader2 v-if="openingDocId === doc.id" class="w-3.5 h-3.5 animate-spin" />
+                                            <Eye v-else class="w-3.5 h-3.5" />
+                                            <span class="ml-1">Lihat</span>
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="ghost"
+                                            :disabled="openingDocId === doc.id"
+                                            @click="handleOpenDocument(doc, false)"
+                                            title="Unduh dokumen"
+                                            class="h-8 px-2 text-xs text-black/70 hover:bg-black/5"
+                                        >
+                                            <Download class="w-3.5 h-3.5" />
+                                        </Button>
+                                    </div>
                                 </li>
                             </ul>
 

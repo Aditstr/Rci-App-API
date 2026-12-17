@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import api from '@/services/api';
+import { isPreviewableDocument, openCaseDocument } from '@/utils/case-document';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -27,7 +28,9 @@ import {
     Tag,
     CircleDot,
     Ban,
-    Star
+    Star,
+    Eye,
+    Download
 } from 'lucide-vue-next';
 
 const router = useRouter();
@@ -46,6 +49,7 @@ const docFile = ref(null);
 const docType = ref('evidence');
 const docKey = ref(0);
 const uploadingDoc = ref(false);
+const openingDocId = ref(null);
 
 const reviewRating = ref(5);
 const reviewComment = ref('');
@@ -167,6 +171,19 @@ const handleCancelCase = async () => {
         return;
     }
     await handleAction('cancel', { cancellation_reason: 'Dibatalkan oleh klien.' });
+};
+
+const handleOpenDocument = async (doc, preview = false) => {
+    if (openingDocId.value) return;
+    actionError.value = null;
+    openingDocId.value = doc.id;
+    try {
+        await openCaseDocument(api, `/cases/${route.params.id}/documents/${doc.id}`, doc, { preview });
+    } catch (err) {
+        actionError.value = err.response?.data?.message || 'Gagal membuka dokumen kasus.';
+    } finally {
+        openingDocId.value = null;
+    }
 };
 
 const handleUploadDocument = async () => {
@@ -506,26 +523,44 @@ onMounted(fetchCase);
                                     Dokumen Pendukung ({{ caseData.documents?.length || 0 }})
                                 </h3>
                                 <div v-if="caseData.documents && caseData.documents.length > 0" class="space-y-2">
-                                    <template v-for="doc in caseData.documents" :key="doc.id">
-                                        <a
-                                            v-if="doc.url || doc.file_url"
-                                            :href="doc.url || doc.file_url"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="flex items-center gap-3 p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors text-sm"
-                                        >
-                                            <FileText class="w-4 h-4 text-slate-500 shrink-0" />
-                                            <span class="text-slate-700 truncate flex-1">{{ doc.file_name || doc.original_name || doc.filename || 'Dokumen' }}</span>
-                                            <ChevronRight class="w-4 h-4 text-slate-400" />
-                                        </a>
-                                        <div
-                                            v-else
-                                            class="flex items-center gap-3 p-3 bg-slate-50 rounded-lg text-sm"
-                                        >
+                                    <div
+                                        v-for="doc in caseData.documents"
+                                        :key="doc.id"
+                                        class="flex items-center justify-between gap-3 p-3 bg-slate-50 rounded-lg text-sm"
+                                    >
+                                        <div class="flex items-center gap-3 min-w-0">
                                             <FileText class="w-4 h-4 text-[#fc5000] shrink-0" />
-                                            <span class="text-slate-700 truncate flex-1">{{ doc.file_name || doc.original_name || doc.filename || 'Dokumen' }}</span>
+                                            <span class="text-slate-700 truncate font-medium" :title="doc.file_name || doc.original_name || doc.filename">
+                                                {{ doc.file_name || doc.original_name || doc.filename || 'Dokumen' }}
+                                            </span>
                                         </div>
-                                    </template>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <Button
+                                                v-if="isPreviewableDocument(doc)"
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                :disabled="openingDocId === doc.id"
+                                                @click="handleOpenDocument(doc, true)"
+                                                class="h-9 px-3 text-xs gap-1.5"
+                                            >
+                                                <Loader2 v-if="openingDocId === doc.id" class="w-3.5 h-3.5 animate-spin" />
+                                                <Eye v-else class="w-3.5 h-3.5 text-[#fc5000]" />
+                                                Lihat
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="ghost"
+                                                :disabled="openingDocId === doc.id"
+                                                @click="handleOpenDocument(doc, false)"
+                                                title="Unduh dokumen"
+                                                class="h-9 px-2.5 text-xs text-slate-600 hover:text-slate-900"
+                                            >
+                                                <Download class="w-4 h-4" />
+                                            </Button>
+                                        </div>
+                                    </div>
                                 </div>
                                 <p v-else class="text-xs text-slate-500">
                                     Belum ada dokumen pendukung yang diunggah untuk kasus ini.
