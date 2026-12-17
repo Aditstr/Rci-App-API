@@ -73,6 +73,10 @@ class LegalCasePolicy
     public function sendMessage(User $user, LegalCase $case): bool
     {
         if ($case->consultation_status === null) {
+            if (in_array($case->status, ['completed', 'cancelled'], true)) {
+                return false;
+            }
+
             return $user->id === $case->client_id || $user->id === $case->expert_id;
         }
 
@@ -106,6 +110,10 @@ class LegalCasePolicy
     {
         // Document review is the paid R3 service, never part of a consultation.
         if ($case->consultation_status !== null) {
+            return false;
+        }
+
+        if (in_array($case->status, ['completed', 'cancelled'], true)) {
             return false;
         }
 

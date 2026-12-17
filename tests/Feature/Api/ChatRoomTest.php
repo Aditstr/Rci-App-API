@@ -41,6 +41,7 @@ class ChatRoomTest extends TestCase
         $this->case = LegalCase::factory()->create([
             'client_id' => $this->client->id,
             'expert_id' => $this->expert->id,
+            'status' => 'in_progress',
         ]);
     }
 
@@ -186,5 +187,38 @@ class ChatRoomTest extends TestCase
             ->assertJsonPath('code', 'ACCOUNT_SUSPENDED');
 
         $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
+    public function test_completed_and_cancelled_cases_block_chat_and_uploads_while_keeping_history_readable(): void
+    {
+        Storage::fake('local');
+
+        foreach (['completed', 'cancelled'] as $terminalStatus) {
+            $this->case->update(['status' => $terminalStatus]);
+
+            // Reading history remains allowed
+            $this->actingAs($this->expert)->getJson("/api/v1/expert/cases/{$this->case->id}/messages")->assertOk();
+            $this->actingAs($this->client)->getJson("/api/v1/cases/{$this->case->id}/messages")->assertOk();
+
+            // Sending new chat messages is forbidden for both sides
+            $this->actingAs($this->expert)
+                ->postJson("/api/v1/expert/cases/{$this->case->id}/messages", ['message' => 'Masih bisa?'])
+                ->assertForbidden();
+            $this->actingAs($this->client)
+                ->postJson("/api/v1/cases/{$this->case->id}/messages", ['message' => 'Masih bisa?'])
+                ->assertForbidden();
+
+            // Uploading new documents is forbidden for both sides
+            $this->actingAs($this->expert)
+                ->postJson("/api/v1/expert/cases/{$this->case->id}/documents", [
+                    'file' => UploadedFile::fake()->create('susulan.pdf', 50, 'application/pdf'),
+                ])
+                ->assertForbidden();
+            $this->actingAs($this->client)
+                ->postJson("/api/v1/cases/{$this->case->id}/documents", [
+                    'file' => UploadedFile::fake()->create('susulan.pdf', 50, 'application/pdf'),
+                ])
+                ->assertForbidden();
+        }
     }
 }

@@ -49,6 +49,7 @@ const editableStatuses = ['assigned', 'active', 'in_progress', 'reviewing', 'on_
 const completableStatuses = ['in_progress', 'reviewing', 'escalated', 'active'];
 
 const isParalegal = computed(() => auth.role === 'paralegal');
+const isClosed = computed(() => ['completed', 'cancelled'].includes(caseData.value?.status || ''));
 const canUpdateStatus = computed(() => isParalegal.value && editableStatuses.includes(caseData.value?.status || ''));
 const canEscalate = computed(() => isParalegal.value && editableStatuses.includes(caseData.value?.status || ''));
 const canComplete = computed(() => completableStatuses.includes(caseData.value?.status || ''));
@@ -66,7 +67,9 @@ const fetchMessages = async (scroll = false) => {
         const payload = res.data?.data ?? [];
         messages.value = Array.isArray(payload) ? payload : (payload.data || []);
         if (scroll) scrollToBottom();
-        api.put(`/expert/cases/${route.params.id}/messages/read`).catch(() => {});
+        if (!isClosed.value) {
+            api.put(`/expert/cases/${route.params.id}/messages/read`).catch(() => {});
+        }
     } catch {
         // Keep current messages on transient poll errors.
     }
@@ -353,7 +356,7 @@ onBeforeUnmount(() => {
                                 </li>
                             </ul>
 
-                            <div class="pt-3 border-t border-black/10 space-y-2">
+                            <div v-if="!isClosed" class="pt-3 border-t border-black/10 space-y-2">
                                 <input
                                     :key="docKey"
                                     type="file"
@@ -365,6 +368,9 @@ onBeforeUnmount(() => {
                                     {{ uploadingDoc ? 'Mengunggah...' : 'Unggah Dokumen' }}
                                 </Button>
                             </div>
+                            <p v-else class="pt-3 border-t border-black/10 text-xs text-black/50">
+                                Unggah dokumen ditutup karena kasus sudah {{ caseData.status === 'cancelled' ? 'dibatalkan' : 'selesai' }}.
+                            </p>
                         </CardContent>
                     </Card>
 
@@ -401,7 +407,7 @@ onBeforeUnmount(() => {
                                 </Alert>
                             </div>
 
-                            <form @submit.prevent="handleSend" class="p-4 border-t border-black/10 bg-white flex items-center gap-2">
+                            <form v-if="!isClosed" @submit.prevent="handleSend" class="p-4 border-t border-black/10 bg-white flex items-center gap-2">
                                 <Input
                                     v-model="inputMessage"
                                     type="text"
@@ -416,6 +422,9 @@ onBeforeUnmount(() => {
                                     <span class="hidden sm:inline">Kirim</span>
                                 </Button>
                             </form>
+                            <div v-else class="p-4 border-t border-black/10 bg-[#f7f6f2] text-center text-xs text-black/60">
+                                Kasus ini telah {{ caseData.status === 'cancelled' ? 'dibatalkan' : 'selesai' }}. Riwayat percakapan hanya dapat dibaca.
+                            </div>
                         </CardContent>
                     </Card>
                 </div>

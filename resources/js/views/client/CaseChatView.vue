@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, nextTick, onBeforeUnmount } from 'vue';
+import { computed, ref, onMounted, nextTick, onBeforeUnmount } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import api from '@/services/api';
@@ -34,6 +34,8 @@ const loadingCase = ref(true);
 const error = ref(null);
 const chatContainer = ref(null);
 let pollInterval = null;
+
+const isClosed = computed(() => ['completed', 'cancelled'].includes(caseInfo.value?.status || ''));
 
 const scrollToBottom = async () => {
     await nextTick();
@@ -107,6 +109,7 @@ const handleSend = async () => {
 };
 
 const markAsRead = async () => {
+    if (isClosed.value) return;
     try {
         await api.put(`/cases/${route.params.id}/messages/read`);
     } catch (e) {
@@ -177,8 +180,11 @@ onBeforeUnmount(() => {
                 </div>
                 <div class="flex items-center gap-2">
                     <Badge variant="secondary" class="gap-1.5 text-xs hidden sm:flex">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        Aktif
+                        <span
+                            class="w-2 h-2 rounded-full"
+                            :class="isClosed ? 'bg-slate-400' : 'bg-emerald-500 animate-pulse'"
+                        ></span>
+                        {{ caseInfo?.status === 'cancelled' ? 'Dibatalkan' : isClosed ? 'Selesai' : 'Aktif' }}
                     </Badge>
                     <router-link :to="`/client/cases/${route.params.id}`">
                         <Button variant="ghost" size="icon" class="text-slate-400 hover:text-slate-700">
@@ -277,7 +283,10 @@ onBeforeUnmount(() => {
         <!-- Input Bar -->
         <div class="sticky bottom-0 bg-white border-t border-slate-200 px-4 sm:px-6 py-3">
             <div class="max-w-4xl mx-auto">
-                <form @submit.prevent="handleSend" class="flex items-center gap-2">
+                <div v-if="isClosed" class="py-2 text-center text-xs text-slate-500">
+                    Kasus ini telah {{ caseInfo?.status === 'cancelled' ? 'dibatalkan' : 'selesai' }}. Riwayat percakapan hanya dapat dibaca.
+                </div>
+                <form v-else @submit.prevent="handleSend" class="flex items-center gap-2">
                     <Input
                         v-model="inputMessage"
                         placeholder="Ketik pesan..."
