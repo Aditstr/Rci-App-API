@@ -182,4 +182,99 @@ class AiServiceTest extends TestCase
         $this->assertStringContainsString('Ringkasan Tavily untuk Pasal 1320.', $result['answer']);
         $this->assertCount(1, $result['sources']);
     }
+
+    public function test_clearly_off_topic_coding_question_is_refused_without_calling_providers(): void
+    {
+        config([
+            'services.gemini.api_key' => 'test-gemini-key',
+            'services.tavily.api_key' => 'tvly-test-key',
+        ]);
+        Http::fake();
+
+        $result = $this->service()->chat('apa perbedaan let dan cons di javascript');
+
+        $this->assertFalse($result['fallback']);
+        $this->assertSame('out_of_scope', $result['topic']);
+        $this->assertSame([], $result['sources']);
+        $this->assertStringContainsString('hukum', strtolower($result['answer']));
+        Http::assertNothingSent();
+    }
+
+    public function test_tech_question_with_legal_context_is_allowed(): void
+    {
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [[
+                    'content' => ['parts' => [['text' => 'Program komputer dilindungi UU No. 28 Tahun 2014 tentang Hak Cipta.']]],
+                    'finishReason' => 'STOP',
+                ]],
+            ]),
+        ]);
+
+        $result = $this->service()->chat('Bagaimana perlindungan hak cipta kode javascript di Indonesia?');
+
+        $this->assertFalse($result['fallback']);
+        $this->assertNotSame('out_of_scope', $result['topic']);
+        $this->assertStringContainsString('Hak Cipta', $result['answer']);
+    }
+
+    public function test_gemini_out_of_scope_tag_is_stripped_and_tavily_sources_are_omitted(): void
+    {
+        config([
+            'services.gemini.api_key' => 'test-gemini-key',
+            'services.tavily.api_key' => 'tvly-test-key',
+        ]);
+
+        Http::fake([
+            'api.tavily.com/search' => Http::response([
+                'answer' => 'Kucing anggora perlu disisir setiap hari.',
+                'results' => [[
+                    'title' => 'Cara Merawat Kucing',
+                    'url' => 'https://example.com/kucing',
+                    'content' => 'Tips merawat bulu kucing.',
+                ]],
+            ]),
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [[
+                    'content' => ['parts' => [['text' => '[OUT_OF_SCOPE] Maaf, saya hanya membantu pertanyaan seputar hukum Indonesia.']]],
+                    'finishReason' => 'STOP',
+                ]],
+            ]),
+        ]);
+
+        $result = $this->service()->chat('Bagaimana cara merawat kucing anggora?');
+
+        $this->assertFalse($result['fallback']);
+        $this->assertSame('out_of_scope', $result['topic']);
+        $this->assertSame([], $result['sources']);
+        $this->assertStringNotContainsString('[OUT_OF_SCOPE]', $result['answer']);
+        $this->assertStringNotContainsString('example.com/kucing', $result['answer']);
+    }
+
+    public function test_tavily_fallback_refuses_non_legal_results_when_gemini_fails(): void
+    {
+        config([
+            'services.gemini.api_key' => 'test-gemini-key',
+            'services.tavily.api_key' => 'tvly-test-key',
+        ]);
+
+        Http::fake([
+            'api.tavily.com/search' => Http::response([
+                'answer' => 'Argentina menjuarai Piala Dunia 2022.',
+                'results' => [[
+                    'title' => 'World Cup 2022 Winner',
+                    'url' => 'https://sports.example.com/world-cup',
+                    'content' => 'Argentina beat France in penalties.',
+                ]],
+            ]),
+            'generativelanguage.googleapis.com/*' => Http::response(['error' => ['message' => 'not found']], 404),
+        ]);
+
+        $result = $this->service()->chat('Siapa pemenang piala dunia 2022?');
+
+        $this->assertFalse($result['fallback']);
+        $this->assertSame('out_of_scope', $result['topic']);
+        $this->assertSame([], $result['sources']);
+        $this->assertStringNotContainsString('Argentina', $result['answer']);
+    }
 }
